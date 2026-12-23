@@ -4,13 +4,14 @@ import VisionKit
 import WebKit
 
 /// Le site de la CGT Daher en plein écran, complété par ce que l'iPhone sait mieux faire :
-/// numériser une page, partager un document, imprimer, et prévenir clairement quand il n'y a pas de réseau.
+/// numériser une page, dicter une question, partager un document, imprimer, et prévenir clairement quand il n'y a pas de réseau.
 final class EcranSite: UIViewController {
     private let depart: URL
     private var web: WKWebView!
     private lazy var panne = EcranPanne { [weak self] in self?.recharger() }
     private var reponse: ((Any?, String?) -> Void)?
     private var fichier: URL?
+    private lazy var dictee = Dictee()
 
     init(depart: URL) { self.depart = depart; super.init(nibName: nil, bundle: nil) }
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
@@ -149,6 +150,16 @@ extension EcranSite: WKScriptMessageHandlerWithReply {
             let impression = UIPrintInteractionController.shared
             impression.printFormatter = web.viewPrintFormatter()
             impression.present(animated: true)
+            replyHandler(true, nil)
+        case "dicter":
+            Task { @MainActor in
+                let permis = await dictee.commencer { [weak self] texte, fini, erreur in
+                    self?.web.callAsyncJavaScript("window.dicteeCGT?.(texte, fini, erreur)", arguments: ["texte": texte, "fini": fini, "erreur": erreur], in: nil, in: .page)
+                }
+                replyHandler(permis ? true : nil, permis ? nil : "refus")
+            }
+        case "dicter-fin":
+            dictee.arreter()
             replyHandler(true, nil)
         default:
             replyHandler(nil, "inconnu")

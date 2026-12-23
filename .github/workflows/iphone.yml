@@ -8,7 +8,9 @@ jobs:
     defaults: { run: { working-directory: iphone } }
     steps:
       - uses: actions/checkout@v4
-      - run: brew install xcodegen && xcodegen generate
+      - run: |
+          curl -fsSL -o /tmp/x.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip && unzip -q /tmp/x.zip -d /tmp/x
+          /tmp/x/xcodegen/bin/xcodegen generate
       - name: Construire pour le simulateur, sans signature
         run: xcodebuild -project CGTDaher.xcodeproj -scheme CGTDaher -destination 'generic/platform=iOS Simulator' -derivedDataPath construit CODE_SIGNING_ALLOWED=NO build | tail -40
       - name: Ouvrir l'application et la photographier

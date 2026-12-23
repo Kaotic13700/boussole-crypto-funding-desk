@@ -37,7 +37,7 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Pour dicter votre question au lieu de l’écrire.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Pour transformer votre question dictée en texte. Selon l’appareil, la voix peut être traitée par Apple.</string>
+	<string>Pour transformer votre question dictée en texte. Selon l’appareil, la voix peut être traitée par Apple. Rien n’est enregistré.</string>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>
