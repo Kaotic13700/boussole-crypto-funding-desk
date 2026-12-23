@@ -31,6 +31,7 @@ jobs:
     # Installe l'application sur un téléphone Android simulé, l'ouvre et la photographie
     needs: android
     runs-on: ubuntu-latest
+    env: { ANDROID_AVD_HOME: /home/runner/telephones }
     steps:
       - uses: actions/download-artifact@v4
         with: { name: android, path: paquet }
@@ -41,10 +42,11 @@ jobs:
       - run: |
           (yes || true) | sdkmanager --licenses > /dev/null 2>&1 || true
           sdkmanager emulator platform-tools "system-images;android-35;google_apis_playstore;x86_64" > /dev/null
-          echo no | avdmanager create avd -n tel -k "system-images;android-35;google_apis_playstore;x86_64" -d pixel_7
+          mkdir -p "$ANDROID_AVD_HOME"; echo no | avdmanager create avd -n tel -k "system-images;android-35;google_apis_playstore;x86_64" -d pixel_7
       - name: Ouvrir et photographier
         run: |
           nohup emulator -avd tel -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emulateur.txt 2>&1 &
+          mkdir -p ecrans; sleep 20; tail -5 emulateur.txt
           timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
           sleep 15; adb shell settings put global window_animation_scale 0
           adb shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run --lang=fr" > /data/local/tmp/chrome-command-line'; adb shell am set-debug-app --persistent com.android.chrome || true
@@ -54,6 +56,8 @@ jobs:
           sleep 20; adb exec-out screencap -p > ecrans/2-accueil.png
           adb shell am start -a android.intent.action.VIEW -n fr.cgtdaher.app/com.google.androidbrowserhelper.trusted.LauncherActivity -d 'https://cgt-daher.fr/#paie/decrypter'; sleep 25; adb exec-out screencap -p > ecrans/3-fiche.png
           adb logcat -d -b crash > ecrans/plantages.txt; adb shell dumpsys activity activities | grep -E 'ResumedActivity|topResumed' | head -3 > ecrans/actif.txt; cat ecrans/plantages.txt ecrans/actif.txt
+      - if: failure()
+        run: tail -40 emulateur.txt; adb devices
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: essai-android, path: ecrans }
