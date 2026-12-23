@@ -22,6 +22,53 @@ jobs:
           name: iphone-archive
           path: |
             iphone/archive-iphone.zip
+  # Signature et envoi à App Store Connect : à la demande seulement
+  envoi:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[envoi]')
+    runs-on: macos-26-intel
+    timeout-minutes: 70
+    defaults: { run: { working-directory: iphone } }
+    env: { CLE_ID: M6HP93T35H, EMETTEUR: cf399fde-8ce1-449b-b19f-f61f1a02c9eb, EQUIPE: 8L24N5299L }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -fsSL -o /tmp/x.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip && unzip -q /tmp/x.zip -d /tmp/x
+          /tmp/x/xcodegen/bin/xcodegen generate
+      - name: Poser la clé d'envoi
+        env: { APPLE_CLE: "${{ secrets.APPLE_CLE }}" }
+        run: |
+          mkdir -p "$RUNNER_TEMP/cle"; chmod 700 "$RUNNER_TEMP/cle"
+          python3 - <<'PY'
+          import os,re,textwrap
+          t=re.sub(r'-----[A-Z ]+-----','',os.environ['APPLE_CLE']);t=re.sub(r'\s','',t)
+          assert re.fullmatch(r'[A-Za-z0-9+/=]{150,400}',t),'la clé collée est incomplète'
+          c=os.environ['RUNNER_TEMP']+'/cle/AuthKey_'+os.environ['CLE_ID']+'.p8'
+          open(c,'w').write('-----BEGIN PRIVATE KEY-----\n'+'\n'.join(textwrap.wrap(t,64))+'\n-----END PRIVATE KEY-----\n');os.chmod(c,0o600)
+          PY
+          openssl pkey -in "$RUNNER_TEMP/cle/AuthKey_$CLE_ID.p8" -noout && echo "clé lisible"
+      - name: Fabriquer et signer
+        run: |
+          A=(-allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/cle/AuthKey_$CLE_ID.p8" -authenticationKeyID "$CLE_ID" -authenticationKeyIssuerID "$EMETTEUR")
+          set -o pipefail
+          # Archive sans signature, puis droits de l'application posés : l'export signe avec le certificat de distribution (aucun iPhone à déclarer)
+          xcodebuild -project CGTDaher.xcodeproj -scheme CGTDaher -configuration Release -destination 'generic/platform=iOS' -archivePath CGTDaher.xcarchive CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM="$EQUIPE" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" archive | tail -15
+          codesign --force --sign - --entitlements Ressources/CGTDaher.entitlements "CGTDaher.xcarchive/Products/Applications/CGT Daher.app"
+          cat > export.plist <<PL
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+          <key>method</key><string>app-store-connect</string>
+          <key>destination</key><string>upload</string>
+          <key>teamID</key><string>$EQUIPE</string>
+          <key>signingStyle</key><string>automatic</string>
+          <key>manageAppVersionAndBuildNumber</key><false/>
+          <key>uploadSymbols</key><true/>
+          </dict></plist>
+          PL
+          xcodebuild -exportArchive -archivePath CGTDaher.xcarchive -exportPath sortie -exportOptionsPlist export.plist "${A[@]}" | tail -25
+      - name: Effacer la clé
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/cle"
   essai:
     runs-on: macos-26-intel
     timeout-minutes: 60
