@@ -1,0 +1,25 @@
+# Projet iPhone et iPad, fabriqué par XcodeGen dans la fabrique en ligne : aucun Mac à acheter.
+name: CGTDaher
+options:
+  bundleIdPrefix: fr.cgtdaher
+  deploymentTarget: { iOS: "16.0" }
+  developmentLanguage: fr
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    CODE_SIGN_STYLE: Automatic
+targets:
+  CGTDaher:
+    type: application
+    platform: iOS
+    sources: [Sources, { path: Ressources, excludes: [Info.plist, CGTDaher.entitlements] }]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: fr.cgtdaher.app
+        PRODUCT_NAME: CGT Daher
+        INFOPLIST_FILE: Ressources/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Ressources/CGTDaher.entitlements

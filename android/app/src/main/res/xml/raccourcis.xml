@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Appui long sur l'icône -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="fiche" android:enabled="true" android:icon="@drawable/r_fiche" android:shortcutShortLabel="@string/r_fiche" android:shortcutLongLabel="@string/r_fiche_long">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="fr.cgtdaher.app" android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity" android:data="https://cgt-daher.fr/#paie/decrypter" />
+    </shortcut>
+    <shortcut android:shortcutId="question" android:enabled="true" android:icon="@drawable/r_question" android:shortcutShortLabel="@string/r_question" android:shortcutLongLabel="@string/r_question_long">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="fr.cgtdaher.app" android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity" android:data="https://cgt-daher.fr/#question" />
+    </shortcut>
+    <shortcut android:shortcutId="droits" android:enabled="true" android:icon="@drawable/r_droits" android:shortcutShortLabel="@string/r_droits" android:shortcutLongLabel="@string/r_droits_long">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="fr.cgtdaher.app" android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity" android:data="https://cgt-daher.fr/#besoin" />
+    </shortcut>
+</shortcuts>

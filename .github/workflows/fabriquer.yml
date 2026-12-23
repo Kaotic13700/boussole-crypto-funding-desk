@@ -1,0 +1,45 @@
+# Fabrique les deux applications en ligne. Lancement à la main, depuis l'onglet « Actions ».
+name: Fabriquer les applications
+on: { workflow_dispatch: {}, push: { branches: [applications-cgt] } }
+permissions: { contents: read }
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: android } }
+    env: { NUMERO: "${{ github.run_number }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.11.1" }
+      - name: Clé de signature, si elle est enregistrée
+        env: { CLE: "${{ secrets.ANDROID_CLE }}" }
+        run: |
+          if [ -n "$CLE" ]; then echo "$CLE" | base64 -d > "$RUNNER_TEMP/cle.jks"; echo "CLE_FICHIER=$RUNNER_TEMP/cle.jks" >> "$GITHUB_ENV"; fi
+      - name: Contrôler et construire
+        env: { CLE_MOT: "${{ secrets.ANDROID_MOT }}", CLE_ALIAS: "${{ secrets.ANDROID_ALIAS }}" }
+        run: gradle --no-daemon lintRelease assembleDebug bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/bundle/release/*.aab
+            android/app/build/reports/lint-results-release.html
+  iphone:
+    runs-on: macos-26
+    defaults: { run: { working-directory: iphone } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && xcodegen generate
+      - name: Construire pour le simulateur, sans signature
+        run: xcodebuild -project CGTDaher.xcodeproj -scheme CGTDaher -destination 'generic/platform=iOS Simulator' -derivedDataPath construit CODE_SIGNING_ALLOWED=NO build | tail -40
+      - name: Ouvrir l'application et la photographier
+        run: |
+          N=$(xcrun simctl list devices available | grep -oE 'iPhone 1[5-9] Pro \([0-9A-F-]+' | head -1 | sed 's/.*(//')
+          xcrun simctl boot "$N"; xcrun simctl bootstatus "$N" -b
+          xcrun simctl install "$N" "construit/Build/Products/Debug-iphonesimulator/CGT Daher.app"; xcrun simctl launch "$N" fr.cgtdaher.app; sleep 20
+          xcrun simctl io "$N" screenshot ecran.png
+      - uses: actions/upload-artifact@v4
+        with: { name: iphone, path: iphone/ecran.png }

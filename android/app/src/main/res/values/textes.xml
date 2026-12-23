@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nom">CGT Daher</string>
+    <string name="adresse" translatable="false">https://cgt-daher.fr/</string>
+    <string name="fournisseur" translatable="false">fr.cgtdaher.app.fichiers</string>
+    <string name="lien_site" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://cgt-daher.fr\"}}]</string>
+    <string name="r_fiche">Ma fiche de paie</string>
+    <string name="r_fiche_long">Flasher ma fiche de paie</string>
+    <string name="r_question">Ma question</string>
+    <string name="r_question_long">Poser une question</string>
+    <string name="r_droits">Mes droits</string>
+    <string name="r_droits_long">J’ai besoin de…</string>
+</resources>

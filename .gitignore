@@ -1,0 +1,8 @@
+build/
+.gradle/
+construit/
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision

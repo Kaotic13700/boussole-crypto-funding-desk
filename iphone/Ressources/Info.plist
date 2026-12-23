@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>fr</string>
+	<key>CFBundleDisplayName</key>
+	<string>CGT Daher</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>fr</string>
+	</array>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>WKAppBoundDomains</key>
+	<array>
+		<string>cgt-daher.fr</string>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Pour photographier votre fiche de paie. La photo est lue sur votre appareil, puis effacée. Elle n’est jamais envoyée.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Pour dicter votre question au lieu de l’écrire.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Pour transformer votre question dictée en texte. Selon l’appareil, la voix peut être traitée par Apple.</string>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>Fond</string>
+		<key>UIImageName</key>
+		<string>LogoLancement</string>
+	</dict>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneConfigurationName</key>
+					<string>Principale</string>
+					<key>UISceneDelegateClassName</key>
+					<string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>paie/decrypter</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Ma fiche de paie</string>
+			<key>UIApplicationShortcutItemSubtitle</key>
+			<string>La flasher</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>camera.viewfinder</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>question</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Ma question</string>
+			<key>UIApplicationShortcutItemSubtitle</key>
+			<string>La poser à l’assistant</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>text.bubble</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>besoin</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Mes droits</string>
+			<key>UIApplicationShortcutItemSubtitle</key>
+			<string>J’ai besoin de…</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>hands.sparkles</string>
+		</dict>
+	</array>
+</dict>
+</plist>
