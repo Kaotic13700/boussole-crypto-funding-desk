@@ -1,15 +1,13 @@
 import SafariServices
 import UIKit
-import VisionKit
 import WebKit
 
 /// Le site de la CGT Daher en plein écran, complété par ce que l'iPhone sait mieux faire :
-/// numériser une page, dicter une question, partager un document, imprimer, et prévenir clairement quand il n'y a pas de réseau.
+/// dicter une question, partager un document, imprimer, et prévenir clairement quand il n'y a pas de réseau.
 final class EcranSite: UIViewController {
     private let depart: URL
     private var web: WKWebView!
     private lazy var panne = EcranPanne { [weak self] in self?.recharger() }
-    private var reponse: ((Any?, String?) -> Void)?
     private var fichier: URL?
     private lazy var dictee = Dictee()
 
@@ -140,12 +138,6 @@ extension EcranSite: WKScriptMessageHandlerWithReply {
     func userContentController(_ controleur: WKUserContentController, didReceive message: WKScriptMessage, replyHandler: @escaping (Any?, String?) -> Void) {
         guard message.frameInfo.isMainFrame, message.frameInfo.securityOrigin.host == Site.hote, let demande = message.body as? String else { return replyHandler(nil, "refus") }
         switch demande {
-        case "numeriser":
-            guard VNDocumentCameraViewController.isSupported, reponse == nil else { return replyHandler(nil, "indisponible") }
-            reponse = replyHandler
-            let camera = VNDocumentCameraViewController()
-            camera.delegate = self
-            present(camera, animated: true)
         case "imprimer":
             let impression = UIPrintInteractionController.shared
             impression.printFormatter = web.viewPrintFormatter()
@@ -165,26 +157,6 @@ extension EcranSite: WKScriptMessageHandlerWithReply {
             replyHandler(nil, "inconnu")
         }
     }
-}
-
-extension EcranSite: VNDocumentCameraViewControllerDelegate {
-    private func rendre(_ image: String?, _ camera: VNDocumentCameraViewController) {
-        camera.dismiss(animated: true)
-        reponse?(image, nil)
-        reponse = nil
-    }
-
-    // La page numérisée passe directement au site, en mémoire. Elle n'est écrite nulle part.
-    func documentCameraViewController(_ camera: VNDocumentCameraViewController, didFinishWith scan: VNDocumentCameraScan) {
-        guard scan.pageCount > 0 else { return rendre(nil, camera) }
-        let page = scan.imageOfPage(at: 0), k = min(1, 3200 / max(page.size.width, page.size.height))
-        let taille = CGSize(width: page.size.width * k, height: page.size.height * k), format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        let donnees = UIGraphicsImageRenderer(size: taille, format: format).jpegData(withCompressionQuality: 0.88) { _ in page.draw(in: CGRect(origin: .zero, size: taille)) }
-        rendre(donnees.base64EncodedString(), camera)
-    }
-    func documentCameraViewControllerDidCancel(_ camera: VNDocumentCameraViewController) { rendre(nil, camera) }
-    func documentCameraViewController(_ camera: VNDocumentCameraViewController, didFailWithError error: Error) { rendre(nil, camera) }
 }
 
 /// Évite que la page garde l'écran en mémoire
