@@ -1,0 +1,32 @@
+# Fabrique et essaie l'application iPhone et iPad.
+name: Application iPhone
+on: { workflow_dispatch: {}, push: { branches: [applications-cgt], paths: ['iphone/**', '.github/workflows/iphone.yml'] } }
+permissions: { contents: read }
+jobs:
+  iphone:
+    runs-on: macos-26
+    defaults: { run: { working-directory: iphone } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && xcodegen generate
+      - name: Construire pour le simulateur, sans signature
+        run: xcodebuild -project CGTDaher.xcodeproj -scheme CGTDaher -destination 'generic/platform=iOS Simulator' -derivedDataPath construit CODE_SIGNING_ALLOWED=NO build | tail -40
+      - name: Ouvrir l'application et la photographier
+        run: |
+          N=$(xcrun simctl list devices available | grep -oE 'iPhone 1[5-9] Pro \([0-9A-F-]+' | head -1 | sed 's/.*(//')
+          xcrun simctl boot "$N"; xcrun simctl bootstatus "$N" -b
+          xcrun simctl install "$N" "construit/Build/Products/Debug-iphonesimulator/CGT Daher.app"; xcrun simctl launch "$N" fr.cgtdaher.app; sleep 20
+          xcrun simctl io "$N" screenshot ecran.png
+          P=$(xcrun simctl list devices available | grep -oE 'iPad (Pro|Air)[^(]*\([^)]*\)[^(]*\([0-9A-F-]{36}' | head -1 | grep -oE '[0-9A-F-]{36}$')
+          if [ -n "$P" ]; then xcrun simctl shutdown "$N"; xcrun simctl boot "$P"; xcrun simctl bootstatus "$P" -b; xcrun simctl install "$P" "construit/Build/Products/Debug-iphonesimulator/CGT Daher.app"; xcrun simctl launch "$P" fr.cgtdaher.app; sleep 25; xcrun simctl io "$P" screenshot ipad.png; fi
+      - name: Construire pour de vrais iPhone, sans signature
+        run: |
+          xcodebuild -project CGTDaher.xcodeproj -scheme CGTDaher -configuration Release -destination 'generic/platform=iOS' -archivePath CGTDaher.xcarchive CODE_SIGNING_ALLOWED=NO archive | tail -15
+          ditto -c -k --keepParent CGTDaher.xcarchive archive-iphone.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iphone
+          path: |
+            iphone/ecran.png
+            iphone/ipad.png
+            iphone/archive-iphone.zip

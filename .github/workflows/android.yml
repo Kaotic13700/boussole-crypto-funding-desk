@@ -1,6 +1,6 @@
-# Fabrique les deux applications en ligne. Lancement à la main, depuis l'onglet « Actions ».
-name: Fabriquer les applications
-on: { workflow_dispatch: {}, push: { branches: [applications-cgt] } }
+# Fabrique et essaie l'application Android.
+name: Application Android
+on: { workflow_dispatch: {}, push: { branches: [applications-cgt], paths: ['android/**', '.github/workflows/android.yml'] } }
 permissions: { contents: read }
 jobs:
   android:
@@ -41,11 +41,12 @@ jobs:
           echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"; echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"; echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
       - run: |
           (yes || true) | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager emulator platform-tools "system-images;android-35;google_apis_playstore;x86_64" > /dev/null
-          mkdir -p "$ANDROID_AVD_HOME"; echo no | avdmanager create avd -n tel -k "system-images;android-35;google_apis_playstore;x86_64" -d pixel_7
+          sdkmanager emulator platform-tools "system-images;android-35;google_apis;x86_64" > /dev/null
+          mkdir -p "$ANDROID_AVD_HOME"; echo no | avdmanager create avd -n tel -k "system-images;android-35;google_apis;x86_64" -d pixel_7
       - name: Ouvrir et photographier
         run: |
-          nohup emulator -avd tel -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emulateur.txt 2>&1 &
+          adb start-server
+          nohup emulator -avd tel -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 -no-metrics > emulateur.txt 2>&1 &
           mkdir -p ecrans; sleep 20; tail -5 emulateur.txt
           timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
           sleep 15; adb shell settings put global window_animation_scale 0
@@ -61,30 +62,3 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: essai-android, path: ecrans }
-  iphone:
-    runs-on: macos-26
-    defaults: { run: { working-directory: iphone } }
-    steps:
-      - uses: actions/checkout@v4
-      - run: brew install xcodegen && xcodegen generate
-      - name: Construire pour le simulateur, sans signature
-        run: xcodebuild -project CGTDaher.xcodeproj -scheme CGTDaher -destination 'generic/platform=iOS Simulator' -derivedDataPath construit CODE_SIGNING_ALLOWED=NO build | tail -40
-      - name: Ouvrir l'application et la photographier
-        run: |
-          N=$(xcrun simctl list devices available | grep -oE 'iPhone 1[5-9] Pro \([0-9A-F-]+' | head -1 | sed 's/.*(//')
-          xcrun simctl boot "$N"; xcrun simctl bootstatus "$N" -b
-          xcrun simctl install "$N" "construit/Build/Products/Debug-iphonesimulator/CGT Daher.app"; xcrun simctl launch "$N" fr.cgtdaher.app; sleep 20
-          xcrun simctl io "$N" screenshot ecran.png
-          P=$(xcrun simctl list devices available | grep -oE 'iPad (Pro|Air)[^(]*\([^)]*\)[^(]*\([0-9A-F-]{36}' | head -1 | grep -oE '[0-9A-F-]{36}$')
-          if [ -n "$P" ]; then xcrun simctl shutdown "$N"; xcrun simctl boot "$P"; xcrun simctl bootstatus "$P" -b; xcrun simctl install "$P" "construit/Build/Products/Debug-iphonesimulator/CGT Daher.app"; xcrun simctl launch "$P" fr.cgtdaher.app; sleep 25; xcrun simctl io "$P" screenshot ipad.png; fi
-      - name: Construire pour de vrais iPhone, sans signature
-        run: |
-          xcodebuild -project CGTDaher.xcodeproj -scheme CGTDaher -configuration Release -destination 'generic/platform=iOS' -archivePath CGTDaher.xcarchive CODE_SIGNING_ALLOWED=NO archive | tail -15
-          ditto -c -k --keepParent CGTDaher.xcarchive archive-iphone.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: iphone
-          path: |
-            iphone/ecran.png
-            iphone/ipad.png
-            iphone/archive-iphone.zip
