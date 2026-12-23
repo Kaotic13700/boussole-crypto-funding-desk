@@ -27,6 +27,36 @@ jobs:
             android/app/build/outputs/apk/debug/*.apk
             android/app/build/outputs/bundle/release/*.aab
             android/app/build/reports/lint-results-release.html
+  essai-android:
+    # Installe l'application sur un téléphone Android simulé, l'ouvre et la photographie
+    needs: android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: android, path: paquet }
+      - name: Préparer le téléphone simulé
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"; echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"; echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+      - run: |
+          (yes || true) | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager emulator platform-tools "system-images;android-35;google_apis_playstore;x86_64" > /dev/null
+          echo no | avdmanager create avd -n tel -k "system-images;android-35;google_apis_playstore;x86_64" -d pixel_7
+      - name: Ouvrir et photographier
+        run: |
+          nohup emulator -avd tel -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emulateur.txt 2>&1 &
+          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          sleep 15; adb shell settings put global window_animation_scale 0
+          adb shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run --lang=fr" > /data/local/tmp/chrome-command-line'; adb shell am set-debug-app --persistent com.android.chrome || true
+          adb install -r "$(find paquet -name '*.apk' | head -1)"
+          mkdir -p ecrans; adb shell dumpsys package com.android.chrome | grep versionName | head -1 | tee ecrans/chrome.txt
+          adb logcat -c; adb shell monkey -p fr.cgtdaher.app -c android.intent.category.LAUNCHER 1; sleep 45; adb exec-out screencap -p > ecrans/1-ouverture.png
+          sleep 20; adb exec-out screencap -p > ecrans/2-accueil.png
+          adb shell am start -a android.intent.action.VIEW -n fr.cgtdaher.app/com.google.androidbrowserhelper.trusted.LauncherActivity -d 'https://cgt-daher.fr/#paie/decrypter'; sleep 25; adb exec-out screencap -p > ecrans/3-fiche.png
+          adb logcat -d -b crash > ecrans/plantages.txt; adb shell dumpsys activity activities | grep -E 'ResumedActivity|topResumed' | head -3 > ecrans/actif.txt; cat ecrans/plantages.txt ecrans/actif.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: essai-android, path: ecrans }
   iphone:
     runs-on: macos-26
     defaults: { run: { working-directory: iphone } }
@@ -41,5 +71,16 @@ jobs:
           xcrun simctl boot "$N"; xcrun simctl bootstatus "$N" -b
           xcrun simctl install "$N" "construit/Build/Products/Debug-iphonesimulator/CGT Daher.app"; xcrun simctl launch "$N" fr.cgtdaher.app; sleep 20
           xcrun simctl io "$N" screenshot ecran.png
+          P=$(xcrun simctl list devices available | grep -oE 'iPad (Pro|Air)[^(]*\([^)]*\)[^(]*\([0-9A-F-]{36}' | head -1 | grep -oE '[0-9A-F-]{36}$')
+          if [ -n "$P" ]; then xcrun simctl shutdown "$N"; xcrun simctl boot "$P"; xcrun simctl bootstatus "$P" -b; xcrun simctl install "$P" "construit/Build/Products/Debug-iphonesimulator/CGT Daher.app"; xcrun simctl launch "$P" fr.cgtdaher.app; sleep 25; xcrun simctl io "$P" screenshot ipad.png; fi
+      - name: Construire pour de vrais iPhone, sans signature
+        run: |
+          xcodebuild -project CGTDaher.xcodeproj -scheme CGTDaher -configuration Release -destination 'generic/platform=iOS' -archivePath CGTDaher.xcarchive CODE_SIGNING_ALLOWED=NO archive | tail -15
+          ditto -c -k --keepParent CGTDaher.xcarchive archive-iphone.zip
       - uses: actions/upload-artifact@v4
-        with: { name: iphone, path: iphone/ecran.png }
+        with:
+          name: iphone
+          path: |
+            iphone/ecran.png
+            iphone/ipad.png
+            iphone/archive-iphone.zip
