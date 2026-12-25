@@ -4,7 +4,7 @@ on: { workflow_dispatch: {}, push: { branches: [applications-cgt], paths: ['essa
 permissions: { contents: read }
 jobs:
   ecrans:
-    strategy: { fail-fast: false, matrix: { machine: [macos-15] } }
+    strategy: { fail-fast: false, matrix: { machine: [macos-26] } }
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 30
     steps:
