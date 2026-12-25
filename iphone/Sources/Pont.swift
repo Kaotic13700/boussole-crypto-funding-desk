@@ -5,6 +5,7 @@ enum Pont {
       if (location.hostname !== 'cgt-daher.fr') return;
       const iphone = window.webkit.messageHandlers.iphone;
       Object.defineProperty(navigator, 'standalone', { value: true });
+      Object.defineProperty(window, 'CGT_APPLI_VERSION', { value: '1.1' });
       document.documentElement.classList.add('plein85');
       window.print = () => iphone.postMessage('imprimer');
     })();
