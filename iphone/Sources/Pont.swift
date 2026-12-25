@@ -1,4 +1,4 @@
-/// Lien entre le site et l'iPhone. La photo de la fiche passe par l'appareil photo normal : c'est la personne qui déclenche.
+/// Lien entre le site et l’iPhone, version 1.1. La photo de la fiche passe par l'appareil photo normal : c'est la personne qui déclenche.
 enum Pont {
     static let debut = """
     (() => {

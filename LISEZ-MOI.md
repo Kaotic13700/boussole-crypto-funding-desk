@@ -9,6 +9,6 @@ Les deux applications ouvrent cgt-daher.fr en plein écran. Ce qui est publié s
 
 Identifiant définitif des deux applications : `fr.cgtdaher.app`. Il ne pourra plus changer après la première mise en ligne.
 
-État au 23 décembre 2026 : écrit et relu, **pas encore construit**. La première construction demande un compte GitHub.
+État au 26 décembre 2026 : version 1.0 publiée sur l’App Store le 25 décembre. Version 1.1 : plein écran, le bandeau rouge monte sous l’heure et la batterie.
 
 À ne jamais mettre dans ce dossier : la clé de signature Android, un mot de passe, un certificat Apple.
