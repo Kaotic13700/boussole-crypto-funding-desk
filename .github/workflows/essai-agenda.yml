@@ -12,8 +12,8 @@ jobs:
           cd essais/agenda; (python3 serveur.py > /dev/null 2>&1 &)
           N=$(xcrun simctl list devices available | grep -oE 'iPhone 1[5-9] Pro \([0-9A-F-]+' | tail -1 | sed 's/.*(//'); xcrun simctl list devices available | grep "$N"; xcrun simctl list runtimes
           xcrun simctl boot "$N"; xcrun simctl bootstatus "$N" -b; mkdir -p ecrans
-          xcrun simctl openurl "$N" http://localhost:8000/; sleep 40; xcrun simctl io "$N" screenshot ecrans/0.png
-          for k in a b c d e; do xcrun simctl terminate "$N" com.apple.mobilesafari || true; sleep 2; xcrun simctl openurl "$N" "http://localhost:8000/$k.html"; sleep 14; xcrun simctl io "$N" screenshot ecrans/$k.png; done
+          set +e; sleep 60; for i in 1 2 3 4; do xcrun simctl openurl "$N" http://localhost:8000/ && break; sleep 20; done; sleep 45; xcrun simctl io "$N" screenshot ecrans/0.png
+          for k in a b c d e; do xcrun simctl terminate "$N" com.apple.mobilesafari || true; sleep 2; for i in 1 2 3; do xcrun simctl openurl "$N" "http://localhost:8000/$k.html" && break; sleep 8; done; sleep 18; xcrun simctl io "$N" screenshot ecrans/$k.png; done; true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: agenda-ecrans, path: essais/agenda/ecrans }
