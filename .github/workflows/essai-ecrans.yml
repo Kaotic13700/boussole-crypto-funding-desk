@@ -4,7 +4,7 @@ on: { workflow_dispatch: {}, push: { branches: [applications-cgt], paths: ['essa
 permissions: { contents: read }
 jobs:
   ecrans:
-    strategy: { fail-fast: false, matrix: { machine: [macos-26] } }
+    strategy: { fail-fast: false, matrix: { machine: [macos-15, macos-26] } }
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 30
     steps:
@@ -26,14 +26,17 @@ jobs:
           PY
           /tmp/x/xcodegen/bin/xcodegen generate
           xcodebuild -project CGTDaher.xcodeproj -scheme CGTDaher -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd ARCHS=arm64 build > /tmp/j.txt 2>&1 < /dev/null; tail -4 /tmp/j.txt; grep -m5 "error:" /tmp/j.txt || true
-          N=$(xcrun simctl list devices available | grep -oE 'iPhone 1[5-9] Pro \([0-9A-F-]+' | tail -1 | sed 's/.*(//'); date; xcrun simctl boot "$N" || true; (xcrun simctl bootstatus "$N" -b > /tmp/b.txt 2>&1 & P=$!; for k in $(seq 1 50); do kill -0 $P 2>/dev/null || break; sleep 6; done; kill $P 2>/dev/null || true); tail -2 /tmp/b.txt; date
-          set +e; sleep 40; xcrun simctl install "$N" "/tmp/dd/Build/Products/Debug-iphonesimulator/CGT Daher.app"
+          set +e
+          X() { perl -e 'alarm shift; exec @ARGV' "$@"; echo "$(date +%T) $3 $4 → $?"; }
+          N=$(xcrun simctl list devices available | grep -oE 'iPhone 1[5-9] Pro \([0-9A-F-]+' | tail -1 | sed 's/.*(//'); echo "$N"
+          X 60 xcrun simctl boot "$N"; X 420 xcrun simctl bootstatus "$N" -b | tail -2; sleep 25
+          X 120 xcrun simctl install "$N" "/tmp/dd/Build/Products/Debug-iphonesimulator/CGT Daher.app"
           # Le premier lancement garde le site en mémoire ; le second est chronométré
-          xcrun simctl launch "$N" fr.cgtdaher.app; sleep 45; xcrun simctl terminate "$N" fr.cgtdaher.app; sleep 3
-          D=$(date +%s); xcrun simctl launch "$N" fr.cgtdaher.app
-          for k in 1 2 3; do sleep 2; xcrun simctl io "$N" screenshot /tmp/ecrans/lancement-$k.png; done
-          for k in 0 1 2 3 4 5 6; do T=$((D+30+k*12)); W=$((T-$(date +%s))); [ $W -gt 0 ] && sleep $W; xcrun simctl io "$N" screenshot /tmp/ecrans/page-$k.png; done
-          T=$((D+126)); W=$((T-$(date +%s))); [ $W -gt 0 ] && sleep $W; xcrun simctl io "$N" screenshot /tmp/ecrans/paysage.png
+          X 90 xcrun simctl launch "$N" fr.cgtdaher.app; sleep 40; X 30 xcrun simctl terminate "$N" fr.cgtdaher.app; sleep 3
+          D=$(date +%s); X 90 xcrun simctl launch "$N" fr.cgtdaher.app
+          for k in 1 2 3; do sleep 2; X 40 xcrun simctl io "$N" screenshot /tmp/ecrans/lancement-$k.png; done
+          for k in 0 1 2 3 4 5 6; do T=$((D+30+k*12)); W=$((T-$(date +%s))); [ $W -gt 0 ] && sleep $W; X 40 xcrun simctl io "$N" screenshot /tmp/ecrans/page-$k.png; done
+          T=$((D+126)); W=$((T-$(date +%s))); [ $W -gt 0 ] && sleep $W; X 40 xcrun simctl io "$N" screenshot /tmp/ecrans/paysage.png
           for f in /tmp/ecrans/*.png; do sips -Z 1000 "$f" >/dev/null; done; ls -la /tmp/ecrans; true
       - uses: actions/upload-artifact@v4
         if: always()
