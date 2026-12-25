@@ -32,7 +32,8 @@ final class EcranSite: UIViewController {
         web.isOpaque = false
         web.backgroundColor = .clear
         web.scrollView.contentInsetAdjustmentBehavior = .never
-        poser(web, sous: view.safeAreaLayoutGuide)
+        // Plein écran : le bandeau rouge monte jusqu'en haut, sous l'heure et la batterie. Le site connaît la place à laisser.
+        poser(web, haut: view.topAnchor)
         web.load(URLRequest(url: depart))
     }
 
@@ -43,11 +44,11 @@ final class EcranSite: UIViewController {
 
     private func recharger() { panne.view.removeFromSuperview(); web.load(URLRequest(url: web.url ?? depart)) }
 
-    private func poser(_ vue: UIView, sous cadre: UILayoutGuide) {
+    private func poser(_ vue: UIView, haut: NSLayoutYAxisAnchor) {
         vue.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(vue)
         NSLayoutConstraint.activate([
-            vue.topAnchor.constraint(equalTo: cadre.topAnchor), vue.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            vue.topAnchor.constraint(equalTo: haut), vue.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             vue.leadingAnchor.constraint(equalTo: view.leadingAnchor), vue.trailingAnchor.constraint(equalTo: view.trailingAnchor),
         ])
     }
@@ -90,7 +91,7 @@ extension EcranSite: WKNavigationDelegate {
         let code = (erreur as NSError).code
         // Demande annulée ou transformée en téléchargement : ce n'est pas une panne
         if code == NSURLErrorCancelled || code == 102 { return }
-        poser(panne.view, sous: view.safeAreaLayoutGuide)
+        poser(panne.view, haut: view.topAnchor)
     }
 
     func webViewWebContentProcessDidTerminate(_ web: WKWebView) { web.reload() }
