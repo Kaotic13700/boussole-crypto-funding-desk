@@ -1,22 +1,38 @@
-# Essai : comment Safari sur iPhone ouvre un fichier d'agenda, selon la façon de le donner. Dates inventées.
+# Essai sur iPhone simulé : ajouter les dates au calendrier depuis l'application. Profil inventé, rien n'est envoyé à Apple.
 name: Essai agenda iPhone
 on: { workflow_dispatch: {}, push: { branches: [applications-cgt], paths: ['essais/agenda/**', '.github/workflows/essai-agenda.yml'] } }
 permissions: { contents: read }
 jobs:
-  safari:
+  application:
     runs-on: macos-26
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - run: |
-          cd essais/agenda; (python3 serveur.py > /dev/null 2>&1 &)
-          N=$(xcrun simctl list devices available | grep -oE 'iPhone 1[5-9] Pro \([0-9A-F-]+' | tail -1 | sed 's/.*(//'); xcrun simctl list devices available | grep "$N"; xcrun simctl list runtimes
-          xcrun simctl boot "$N"; xcrun simctl bootstatus "$N" -b; mkdir -p ecrans
-          set +e; sleep 60; for i in 1 2 3 4; do xcrun simctl openurl "$N" http://localhost:8000/ && break; sleep 20; done; sleep 45; xcrun simctl io "$N" screenshot ecrans/0.png
-          for k in a b c d e; do xcrun simctl terminate "$N" com.apple.mobilesafari || true; sleep 2; for i in 1 2 3; do xcrun simctl openurl "$N" "http://localhost:8000/$k.html" && break; sleep 8; done; sleep 18; xcrun simctl io "$N" screenshot ecrans/$k.png; done; 
-          swiftc -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" -target arm64-apple-ios17.0-simulator essai.swift -parse-as-library -o Essai.app/Essai && codesign -f -s - Essai.app && xcrun simctl install "$N" Essai.app
-          for k in a b d e; do SIMCTL_CHILD_ADR="http://localhost:8000/$k.html" xcrun simctl launch --terminate-running-process "$N" fr.exemple.essai; sleep 18; xcrun simctl io "$N" screenshot ecrans/app-$k.png; done
-          swift lire.swift ecrans/*.png; true
+          curl -fsSL -o /tmp/x.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip && unzip -q /tmp/x.zip -d /tmp/x
+          mkdir -p /tmp/ecrans; cp -r essais/agenda/Tests iphone/Tests; cd iphone
+          python3 - <<'PY'
+          p='Sources/Pont.swift';s=open(p).read();b=open('../essais/agenda/profil.txt').read().strip();a="      const iphone = window"
+          assert s.count(a)==1
+          s=s.replace(a,"      if (!localStorage.getItem('essai')) { localStorage.setItem('essai','1'); localStorage.setItem('cgt-daher-15', atob('"+b+"')); }\n"+a);open(p,'w').write(s)
+          y=open('project.yml').read().rstrip()+"""
+            EssaiAgenda:
+              type: bundle.ui-testing
+              platform: iOS
+              sources: [Tests]
+              dependencies: [{ target: CGTDaher }]
+              settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: fr.cgtdaher.essai, GENERATE_INFOPLIST_FILE: YES, TEST_TARGET_NAME: CGTDaher } }
+          schemes:
+            Essai:
+              build: { targets: { CGTDaher: all, EssaiAgenda: [test] } }
+              test: { targets: [EssaiAgenda] }
+          """
+          open('project.yml','w').write(y)
+          PY
+          tail -14 project.yml; /tmp/x/xcodegen/bin/xcodegen generate
+          N=$(xcrun simctl list devices available | grep -oE 'iPhone 1[5-9] Pro \([0-9A-F-]+' | tail -1 | sed 's/.*(//'); xcrun simctl boot "$N"; xcrun simctl bootstatus "$N" -b | tail -1
+          xcrun simctl spawn "$N" defaults write -g AppleLanguages -array fr-FR; xcrun simctl spawn "$N" defaults write -g AppleLocale -string fr_FR; xcrun simctl shutdown "$N"; xcrun simctl boot "$N"; xcrun simctl bootstatus "$N" -b | tail -1
+          set +e; xcodebuild -project CGTDaher.xcodeproj -scheme Essai -destination "id=$N" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- test > /tmp/j.txt 2>&1 < /dev/null; grep -E "BOUTON|error:|Test Case|TEST" /tmp/j.txt | tail -40; swift ../essais/agenda/lire.swift /tmp/ecrans/*.png; true
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: agenda-ecrans, path: essais/agenda/ecrans }
+        with: { name: agenda-ecrans, path: /tmp/ecrans }
