@@ -4,9 +4,9 @@ on: { workflow_dispatch: {}, push: { branches: [applications-cgt], paths: ['essa
 permissions: { contents: read }
 jobs:
   ecrans:
-    strategy: { fail-fast: false, matrix: { machine: [macos-15, macos-26] } }
+    strategy: { fail-fast: false, matrix: { machine: [macos-26, macos-26-intel] } }
     runs-on: ${{ matrix.machine }}
-    timeout-minutes: 30
+    timeout-minutes: 22
     steps:
       - uses: actions/checkout@v5
       - run: |
@@ -25,11 +25,11 @@ jobs:
           s=s.replace(a,"        web.load(URLRequest(url: depart))\n        DispatchQueue.main.asyncAfter(deadline: .now() + 118) { [weak self] in self?.view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) }\n    }");open(p,'w').write(s)
           PY
           /tmp/x/xcodegen/bin/xcodegen generate
-          xcodebuild -project CGTDaher.xcodeproj -scheme CGTDaher -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd ARCHS=arm64 build > /tmp/j.txt 2>&1 < /dev/null; tail -4 /tmp/j.txt; grep -m5 "error:" /tmp/j.txt || true
+          xcodebuild -project CGTDaher.xcodeproj -scheme CGTDaher -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd ONLY_ACTIVE_ARCH=YES ARCHS=$(uname -m) build > /tmp/j.txt 2>&1 < /dev/null; tail -4 /tmp/j.txt; grep -m5 "error:" /tmp/j.txt || true
           set +e
-          X() { perl -e 'alarm shift; exec @ARGV' "$@"; echo "$(date +%T) $3 $4 → $?"; }
+          X() { L=$1; shift; "$@" > /tmp/x.txt 2>&1 & P=$!; for q in $(seq 1 $L); do kill -0 $P 2>/dev/null || break; sleep 1; done; if kill -0 $P 2>/dev/null; then kill -9 $P; F="coupé à ${L}s"; else wait $P; F="fin $?"; fi; echo "$(date +%T) $3 $5 $F $(tail -1 /tmp/x.txt | cut -c1-120)"; }
           N=$(xcrun simctl list devices available | grep -oE 'iPhone 1[5-9] Pro \([0-9A-F-]+' | tail -1 | sed 's/.*(//'); echo "$N"
-          X 60 xcrun simctl boot "$N"; X 420 xcrun simctl bootstatus "$N" -b | tail -2; sleep 25
+          X 60 xcrun simctl boot "$N"; X 300 xcrun simctl bootstatus "$N" -b; sleep 20
           X 120 xcrun simctl install "$N" "/tmp/dd/Build/Products/Debug-iphonesimulator/CGT Daher.app"
           # Le premier lancement garde le site en mémoire ; le second est chronométré
           X 90 xcrun simctl launch "$N" fr.cgtdaher.app; sleep 40; X 30 xcrun simctl terminate "$N" fr.cgtdaher.app; sleep 3
