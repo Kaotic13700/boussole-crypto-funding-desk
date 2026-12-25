@@ -4,7 +4,7 @@ on: { workflow_dispatch: {}, push: { branches: [applications-cgt], paths: ['essa
 permissions: { contents: read }
 jobs:
   safari:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
