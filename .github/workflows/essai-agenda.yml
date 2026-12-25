@@ -1,0 +1,19 @@
+# Essai : comment Safari sur iPhone ouvre un fichier d'agenda, selon la façon de le donner. Dates inventées.
+name: Essai agenda iPhone
+on: { workflow_dispatch: {}, push: { branches: [applications-cgt], paths: ['essais/agenda/**', '.github/workflows/essai-agenda.yml'] } }
+permissions: { contents: read }
+jobs:
+  safari:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          cd essais/agenda; (python3 serveur.py > /dev/null 2>&1 &)
+          N=$(xcrun simctl list devices available | grep -oE 'iPhone 1[5-9] Pro \([0-9A-F-]+' | tail -1 | sed 's/.*(//'); xcrun simctl list devices available | grep "$N"; xcrun simctl list runtimes
+          xcrun simctl boot "$N"; xcrun simctl bootstatus "$N" -b; mkdir -p ecrans
+          xcrun simctl openurl "$N" http://localhost:8000/; sleep 40; xcrun simctl io "$N" screenshot ecrans/0.png
+          for k in a b c d e; do xcrun simctl terminate "$N" com.apple.mobilesafari || true; sleep 2; xcrun simctl openurl "$N" "http://localhost:8000/$k.html"; sleep 14; xcrun simctl io "$N" screenshot ecrans/$k.png; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: agenda-ecrans, path: essais/agenda/ecrans }
