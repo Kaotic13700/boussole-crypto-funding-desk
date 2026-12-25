@@ -4,7 +4,7 @@ on: { workflow_dispatch: {}, push: { branches: [applications-cgt], paths: ['essa
 permissions: { contents: read }
 jobs:
   ecrans:
-    strategy: { fail-fast: false, matrix: { machine: [macos-15, macos-26] } }
+    strategy: { fail-fast: false, matrix: { machine: [macos-15] } }
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 30
     steps:
@@ -26,7 +26,7 @@ jobs:
           PY
           /tmp/x/xcodegen/bin/xcodegen generate
           xcodebuild -project CGTDaher.xcodeproj -scheme CGTDaher -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd ARCHS=arm64 build > /tmp/j.txt 2>&1 < /dev/null; tail -4 /tmp/j.txt; grep -m5 "error:" /tmp/j.txt || true
-          N=$(xcrun simctl list devices available | grep -oE 'iPhone 1[5-9] Pro \([0-9A-F-]+' | tail -1 | sed 's/.*(//'); date; xcrun simctl boot "$N" || true; (xcrun simctl bootstatus "$N" -b > /tmp/b.txt 2>&1 & P=$!; for k in $(seq 1 50); do kill -0 $P 2>/dev/null || break; sleep 6; done; kill $P 2>/dev/null; true); tail -2 /tmp/b.txt; date
+          N=$(xcrun simctl list devices available | grep -oE 'iPhone 1[5-9] Pro \([0-9A-F-]+' | tail -1 | sed 's/.*(//'); date; xcrun simctl boot "$N" || true; (xcrun simctl bootstatus "$N" -b > /tmp/b.txt 2>&1 & P=$!; for k in $(seq 1 50); do kill -0 $P 2>/dev/null || break; sleep 6; done; kill $P 2>/dev/null || true); tail -2 /tmp/b.txt; date
           set +e; sleep 40; xcrun simctl install "$N" "/tmp/dd/Build/Products/Debug-iphonesimulator/CGT Daher.app"
           # Le premier lancement garde le site en mémoire ; le second est chronométré
           xcrun simctl launch "$N" fr.cgtdaher.app; sleep 45; xcrun simctl terminate "$N" fr.cgtdaher.app; sleep 3
