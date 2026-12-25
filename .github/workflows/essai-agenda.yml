@@ -5,34 +5,26 @@ permissions: { contents: read }
 jobs:
   application:
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
       - run: |
           curl -fsSL -o /tmp/x.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip && unzip -q /tmp/x.zip -d /tmp/x
-          mkdir -p /tmp/ecrans; cp -r essais/agenda/Tests iphone/Tests; cd iphone
+          mkdir -p /tmp/ecrans; cd iphone
           python3 - <<'PY'
           p='Sources/Pont.swift';s=open(p).read();b=open('../essais/agenda/profil.txt').read().strip();a="      const iphone = window"
           assert s.count(a)==1
-          s=s.replace(a,"      if (!localStorage.getItem('essai')) { localStorage.setItem('essai','1'); localStorage.setItem('cgt-daher-15', atob('"+b+"')); }\n"+a);open(p,'w').write(s)
-          y=open('project.yml').read().rstrip()+"""
-            EssaiAgenda:
-              type: bundle.ui-testing
-              platform: iOS
-              sources: [Tests]
-              dependencies: [{ target: CGTDaher }]
-              settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: fr.cgtdaher.essai, GENERATE_INFOPLIST_FILE: YES, TEST_TARGET_NAME: CGTDaher } }
-          schemes:
-            Essai:
-              build: { targets: { CGTDaher: all, EssaiAgenda: [test] } }
-              test: { targets: [EssaiAgenda] }
-          """
-          open('project.yml','w').write(y)
+          # Version d'essai seulement : profil inventé, puis les deux touches du salarié faites toutes seules
+          s=s.replace(a,"      if (!localStorage.getItem('essai')) { localStorage.setItem('essai','1'); localStorage.setItem('cgt-daher-15', atob('"+b+"')); }\n      setTimeout(() => [...document.querySelectorAll('main a, main button')].find(x => /^Entrer chez/.test(x.textContent.trim()))?.click(), 12000);\n      setTimeout(() => document.querySelector('[data-ics]')?.scrollIntoView({ block: 'center' }), 17000);\n      setTimeout(() => document.querySelector('[data-ics]')?.click(), 40000);\n"+a);open(p,'w').write(s)
+          p='Sources/EcranSite.swift';s=open(p).read();a="        reglages.allowsInlineMediaPlayback = true";assert s.count(a)==1
+          open(p,'w').write(s.replace(a,a+"\n        reglages.preferences.javaScriptCanOpenWindowsAutomatically = true"))
           PY
-          tail -14 project.yml; /tmp/x/xcodegen/bin/xcodegen generate
+          /tmp/x/xcodegen/bin/xcodegen generate
+          xcodebuild -project CGTDaher.xcodeproj -scheme CGTDaher -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd ARCHS=arm64 build > /tmp/j.txt 2>&1 < /dev/null; tail -3 /tmp/j.txt
           N=$(xcrun simctl list devices available | grep -oE 'iPhone 1[5-9] Pro \([0-9A-F-]+' | tail -1 | sed 's/.*(//'); xcrun simctl boot "$N"; xcrun simctl bootstatus "$N" -b | tail -1
-          xcrun simctl spawn "$N" defaults write -g AppleLanguages -array fr-FR; xcrun simctl spawn "$N" defaults write -g AppleLocale -string fr_FR; xcrun simctl shutdown "$N"; xcrun simctl boot "$N"; xcrun simctl bootstatus "$N" -b | tail -1
-          set +e; xcodebuild -project CGTDaher.xcodeproj -scheme Essai -destination "id=$N" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- test > /tmp/j.txt 2>&1 < /dev/null; grep -E "BOUTON|error:|Test Case|TEST" /tmp/j.txt | tail -40; swift ../essais/agenda/lire.swift /tmp/ecrans/*.png; true
+          set +e; sleep 60; xcrun simctl install "$N" "/tmp/dd/Build/Products/Debug-iphonesimulator/CGT Daher.app"; xcrun simctl launch "$N" fr.cgtdaher.app; sleep 30; xcrun simctl io "$N" screenshot /tmp/ecrans/1.png
+          for k in 2 3 4 5 6; do sleep 18; xcrun simctl io "$N" screenshot /tmp/ecrans/$k.png; done
+          swift ../essais/agenda/lire.swift /tmp/ecrans/*.png; true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: agenda-ecrans, path: /tmp/ecrans }
