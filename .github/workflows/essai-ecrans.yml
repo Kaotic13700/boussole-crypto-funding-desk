@@ -1,12 +1,12 @@
 # Essai sur iPhone simulé : l'application ouvre le site public avec un profil inventé et se photographie. Rien n'est envoyé à Apple.
 name: Essai écrans iPhone
 on: { workflow_dispatch: {}, push: { branches: [applications-cgt], paths: ['essais/ecrans/**', '.github/workflows/essai-ecrans.yml'] } }
-permissions: { contents: read }
+permissions: { contents: write }
 jobs:
   ecrans:
-    strategy: { fail-fast: false, matrix: { machine: [macos-26, macos-26-intel] } }
+    strategy: { fail-fast: false, matrix: { machine: [macos-26-intel] } }
     runs-on: ${{ matrix.machine }}
-    timeout-minutes: 22
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
       - run: |
@@ -16,13 +16,11 @@ jobs:
           import json,os
           p='Sources/Pont.swift';s=open(p).read();b=open('../essais/ecrans/profil.txt').read().strip();a="      const iphone = window";assert s.count(a)==1
           css=open('../essais/ecrans/ecrans.css').read().replace('\n','') if os.path.exists('../essais/ecrans/ecrans.css') else ''
-          pages=['','question','paie/decrypter','paie/bulletin','besoin','x-menu','sources']
+          pages=['','question','paie/bulletin','x-menu']
           js="      if (!localStorage.getItem('essai')) { localStorage.setItem('essai','1'); localStorage.setItem('cgt-daher-15', atob('"+b+"')); }\n"
           if css: js+="      document.documentElement.append(Object.assign(document.createElement('style'), { textContent: "+json.dumps(css).replace('\\','\\\\')+" }));\n"
-          for i,k in enumerate(pages): js+="      setTimeout(() => { "+("[...document.querySelectorAll('header button')].pop().click()" if k=='x-menu' else "location.hash = '"+k+"'")+" }, "+str(20000+i*12000)+");\n"
+          for i,k in enumerate(pages): js+="      setTimeout(() => { "+("[...document.querySelectorAll('header button')].pop().click()" if k=='x-menu' else "location.hash = '"+k+"'")+" }, "+str(20000+i*100000)+");\n"
           s=s.replace(a,js+a);open(p,'w').write(s)
-          p='Sources/EcranSite.swift';s=open(p).read();a="        web.load(URLRequest(url: depart))\n    }";assert s.count(a)==1
-          s=s.replace(a,"        web.load(URLRequest(url: depart))\n        DispatchQueue.main.asyncAfter(deadline: .now() + 118) { [weak self] in self?.view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) }\n    }");open(p,'w').write(s)
           PY
           /tmp/x/xcodegen/bin/xcodegen generate
           xcodebuild -project CGTDaher.xcodeproj -scheme CGTDaher -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd ONLY_ACTIVE_ARCH=YES ARCHS=$(uname -m) build > /tmp/j.txt 2>&1 < /dev/null; tail -4 /tmp/j.txt; grep -m5 "error:" /tmp/j.txt || true
@@ -34,10 +32,11 @@ jobs:
           # Le premier lancement garde le site en mémoire ; le second est chronométré
           X 90 xcrun simctl launch "$N" fr.cgtdaher.app; sleep 40; X 30 xcrun simctl terminate "$N" fr.cgtdaher.app; sleep 3
           D=$(date +%s); X 90 xcrun simctl launch "$N" fr.cgtdaher.app
-          for k in 1 2 3; do sleep 2; X 40 xcrun simctl io "$N" screenshot /tmp/ecrans/lancement-$k.png; done
-          for k in 0 1 2 3 4 5 6; do T=$((D+30+k*12)); W=$((T-$(date +%s))); [ $W -gt 0 ] && sleep $W; X 40 xcrun simctl io "$N" screenshot /tmp/ecrans/page-$k.png; done
-          T=$((D+126)); W=$((T-$(date +%s))); [ $W -gt 0 ] && sleep $W; X 40 xcrun simctl io "$N" screenshot /tmp/ecrans/paysage.png
-          for f in /tmp/ecrans/*.png; do sips -Z 1000 "$f" >/dev/null; done; ls -la /tmp/ecrans; true
+          while [ $(($(date +%s)-D)) -lt 440 ]; do T=$(($(date +%s)-D)); X 60 xcrun simctl io "$N" screenshot /tmp/ecrans/droit-$(printf %03d $T).png; sleep 12; done
+          for f in /tmp/ecrans/*.png; do sips -Z 900 -s format jpeg -s formatOptions 65 "$f" --out "${f%.png}.jpg" >/dev/null; done; ls -la /tmp/ecrans; true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'ecrans-${{ matrix.machine }}', path: /tmp/ecrans }
+      - run: |
+          rm -rf essais/ecrans/vus; mkdir -p essais/ecrans/vus; cp /tmp/ecrans/*.jpg essais/ecrans/vus/; git checkout iphone; git config user.name essai; git config user.email essai@users.noreply.github.com
+          git add essais/ecrans/vus; git commit -m 'Écrans du dernier essai'; git pull --rebase origin applications-cgt; git push
