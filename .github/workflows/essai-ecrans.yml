@@ -16,10 +16,10 @@ jobs:
           import json,os
           p='Sources/Pont.swift';s=open(p).read();b=open('../essais/ecrans/profil.txt').read().strip();a="      const iphone = window";assert s.count(a)==1
           css=open('../essais/ecrans/ecrans.css').read().replace('\n','') if os.path.exists('../essais/ecrans/ecrans.css') else ''
-          pages=['','question','paie/bulletin','x-menu']
+          pages=['','besoin','droits','paie/bulletin','communications','accords-complets','x-menu']
           js="      if (!localStorage.getItem('essai')) { localStorage.setItem('essai','1'); localStorage.setItem('cgt-daher-15', atob('"+b+"')); }\n"
           if css: js+="      document.documentElement.append(Object.assign(document.createElement('style'), { textContent: "+json.dumps(css).replace('\\','\\\\')+" }));\n"
-          for i,k in enumerate(pages): js+="      setTimeout(() => { "+("[...document.querySelectorAll('header button')].pop().click()" if k=='x-menu' else "location.hash = '"+k+"'")+" }, "+str(20000+i*100000)+");\n"
+          for i,k in enumerate(pages): js+="      setTimeout(() => { "+("[...document.querySelectorAll('header button')].pop().click()" if k=='x-menu' else "location.hash = '"+k+"'")+" }, "+str(20000+i*60000)+");\n"+("" if k=='x-menu' else "      setTimeout(() => scrollTo(0, 620), "+str(50000+i*60000)+");\n")
           s=s.replace(a,js+a);open(p,'w').write(s)
           PY
           /tmp/x/xcodegen/bin/xcodegen generate
