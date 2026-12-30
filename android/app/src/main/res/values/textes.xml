@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nom">CGT Daher</string>
-    <string name="adresse" translatable="false">https://cgt-daher.fr/</string>
+    <!-- Le numéro dit au site quelle application est installée : le même que versionName -->
+    <string name="adresse" translatable="false">https://cgt-daher.fr/?appli=1.0</string>
     <string name="fournisseur" translatable="false">fr.cgtdaher.app.fichiers</string>
     <string name="lien_site" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://cgt-daher.fr\"}}]</string>
     <string name="r_fiche">Ma fiche de paie</string>

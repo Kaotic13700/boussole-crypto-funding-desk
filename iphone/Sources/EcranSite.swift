@@ -55,7 +55,9 @@ final class EcranSite: UIViewController {
 
     /// Téléphone, message et mail partent dans leur application. Les autres sites s'ouvrent dans Safari, au-dessus.
     private func sortir(_ adresse: URL) {
-        if ["http", "https"].contains(adresse.scheme ?? "") { present(SFSafariViewController(url: adresse), animated: true) }
+        // La page de l'application s'ouvre directement dans l'App Store
+        if adresse.scheme == "https", adresse.host == "apps.apple.com" { UIApplication.shared.open(adresse) }
+        else if ["http", "https"].contains(adresse.scheme ?? "") { present(SFSafariViewController(url: adresse), animated: true) }
         else if ["tel", "mailto", "sms"].contains(adresse.scheme ?? "") { UIApplication.shared.open(adresse) }
     }
 
