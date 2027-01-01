@@ -1,4 +1,5 @@
 # Projet iPhone et iPad, fabriqué par XcodeGen dans la fabrique en ligne : aucun Mac à acheter.
+# 1.3 : notifications de la messagerie des administrateurs.
 name: CGTDaher
 options:
   bundleIdPrefix: fr.cgtdaher
