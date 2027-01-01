@@ -42,6 +42,9 @@ final class EcranSite: UIViewController {
         if Site.estANous(adresse) { web.load(URLRequest(url: adresse)) } else { sortir(adresse) }
     }
 
+    /// La messagerie est à l'écran : pas de bandeau par-dessus
+    var surMessagerie: Bool { UIApplication.shared.applicationState == .active && web?.url?.fragment == "atelier" }
+
     private func recharger() { panne.view.removeFromSuperview(); web.load(URLRequest(url: web.url ?? depart)) }
 
     private func poser(_ vue: UIView, haut: NSLayoutYAxisAnchor) {
@@ -156,6 +159,8 @@ extension EcranSite: WKScriptMessageHandlerWithReply {
         case "dicter-fin":
             dictee.arreter()
             replyHandler(true, nil)
+        case "notifications":
+            Notifications.activer { jeton in replyHandler(jeton, jeton == nil ? "refus-appareil" : nil) }
         default:
             replyHandler(nil, "inconnu")
         }

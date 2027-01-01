@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Aucune autorisation demandée ici : l'appareil photo et le micro sont demandés par le site, au moment où la personne s'en sert. -->
+<!-- Rien n'est demandé à l'installation : l'appareil photo, le micro et les notifications sont demandés par le site, au moment où la personne s'en sert. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <!-- Notifications de la messagerie des administrateurs, seulement si la personne les active -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application
         android:label="@string/nom"
         android:icon="@mipmap/ic_launcher"
@@ -40,6 +42,18 @@
                 <data android:host="cgt-daher.fr" />
             </intent-filter>
         </activity>
+
+        <!-- Les notifications du site portent le nom et l'icône de l'application -->
+        <service
+            android:name="com.google.androidbrowserhelper.trusted.DelegationService"
+            android:enabled="true"
+            android:exported="true">
+            <meta-data android:name="android.support.customtabs.trusted.SMALL_ICON" android:resource="@drawable/ic_monochrome" />
+            <intent-filter>
+                <action android:name="android.support.customtabs.trusted.TRUSTED_WEB_ACTIVITY_SERVICE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </service>
 
         <provider
             android:name="androidx.core.content.FileProvider"
