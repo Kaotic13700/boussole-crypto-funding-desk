@@ -27,6 +27,20 @@ jobs:
             android/app/build/outputs/apk/debug/*.apk
             android/app/build/outputs/bundle/release/*.aab
             android/app/build/reports/lint-results-release.html
+  # Range le paquet signé dans la branche « paquet-android », pour le déposer dans la Play Console
+  paquet:
+    needs: android
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: android, path: paquet }
+      - env: { JETON: "${{ github.token }}" }
+        run: |
+          A=$(find paquet -name '*.aab' | head -1); unzip -l "$A" | grep -q 'META-INF/.*\.RSA' && echo "signé"
+          mkdir r; cp "$A" "r/CGT-Daher-$GITHUB_RUN_NUMBER.aab"; cd r; git init -q -b paquet-android
+          git config user.name "Fabrique"; git config user.email "contact@cgt-daher.fr"; git add .; git commit -qm "Paquet Android $GITHUB_RUN_NUMBER"
+          git push -qf "https://x-access-token:$JETON@github.com/$GITHUB_REPOSITORY" paquet-android
   essai-android:
     # Installe l'application sur un téléphone Android simulé, l'ouvre et la photographie
     needs: android
