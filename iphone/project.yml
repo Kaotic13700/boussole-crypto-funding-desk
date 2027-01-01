@@ -1,5 +1,5 @@
 # Projet iPhone et iPad, fabriqué par XcodeGen dans la fabrique en ligne : aucun Mac à acheter.
-# 1.3 : notifications de la messagerie des administrateurs.
+# 1.3 : notifications de la messagerie des administrateurs, et des nouvelles de la CGT pour ceux qui les demandent.
 name: CGTDaher
 options:
   bundleIdPrefix: fr.cgtdaher

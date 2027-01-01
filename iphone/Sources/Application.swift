@@ -15,19 +15,22 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError erreur: Error) { Notifications.recu(nil) }
 }
 
-/// Une notification de la messagerie « Bugs et idées » : affichée même quand l'application est ouverte, et qui ouvre la messagerie quand on la touche.
+/// Deux sortes de notifications : la messagerie « Bugs et idées » des administrateurs, et les nouvelles de la CGT (tract, actualité, sondage) pour ceux qui les ont demandées.
+/// Elles s'affichent même quand l'application est ouverte. Toucher la notification ouvre la page dont elle parle.
 extension AppDelegate: UNUserNotificationCenterDelegate {
     func userNotificationCenter(_ centre: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler fin: @escaping (UNNotificationPresentationOptions) -> Void) {
-        fin(Notifications.ecran?.surMessagerie == true ? [] : [.banner, .list, .sound])
+        let messagerie = Notifications.page(notification) == "atelier"
+        fin(messagerie && Notifications.ecran?.surMessagerie == true ? [] : [.banner, .list, .sound])
     }
 
     func userNotificationCenter(_ centre: UNUserNotificationCenter, didReceive reponse: UNNotificationResponse, withCompletionHandler fin: @escaping () -> Void) {
-        if let ecran = Notifications.ecran { ecran.aller(Site.page("atelier")) } else { Notifications.aOuvrir = Site.page("atelier") }
+        let page = Site.page(Notifications.page(reponse.notification))
+        if let ecran = Notifications.ecran { ecran.aller(page) } else { Notifications.aOuvrir = page }
         fin()
     }
 }
 
-/// L'autorisation n'est demandée que si la personne touche « Activer » dans la messagerie. Le jeton est remis au site, qui le range avec l'appareil du compte.
+/// L'autorisation n'est demandée que si la personne touche « Activer », dans la messagerie ou pour les nouvelles de la CGT. Le jeton est remis au site.
 @MainActor
 enum Notifications {
     static weak var ecran: EcranSite?
@@ -42,6 +45,12 @@ enum Notifications {
                 UIApplication.shared.registerForRemoteNotifications()
             }
         }
+    }
+
+    /// La page à ouvrir, donnée par le serveur : un nom simple, jamais une adresse. Sinon, l'accueil des actualités.
+    static func page(_ notification: UNNotification) -> String {
+        let nom = notification.request.content.userInfo["page"] as? String ?? ""
+        return nom.range(of: "^[a-z]{1,20}(/[0-9a-f-]{1,40})?$", options: .regularExpression) == nil ? "actus" : nom
     }
 
     static func recu(_ jeton: String?) {
@@ -60,7 +69,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // Ouverture par un raccourci de l'icône, par un lien ou par un QR code
         let depart = options.shortcutItem.map { Site.page($0.type) } ?? options.userActivities.compactMap(\.webpageURL).first ?? Notifications.aOuvrir ?? Site.accueil
         let fenetre = UIWindow(windowScene: scene)
-        let ecran = EcranSite(depart: options.notificationResponse == nil ? depart : Site.page("atelier"))
+        let ecran = EcranSite(depart: options.notificationResponse.map { Site.page(Notifications.page($0.notification)) } ?? depart)
         Notifications.ecran = ecran
         fenetre.rootViewController = ecran
         fenetre.makeKeyAndVisible()
