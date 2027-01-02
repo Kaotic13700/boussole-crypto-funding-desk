@@ -15,6 +15,7 @@ final class Essai: XCTestCase {
     func toucherNotification() {
         let motif = NSPredicate(format: "label CONTAINS[c] 'Essai sur iPhone' OR identifier == 'NotificationShortLookView' OR identifier == 'NotificationCell'")
         let n = accueil.descendants(matching: .any).matching(motif).firstMatch
+        for _ in 0..<15 where app.state == .runningForeground { sleep(1) }
         // Une notification part toutes les douze secondes et la bannière passe vite : on la touche dès qu'elle est là, et on recommence si elle a filé
         for _ in 0..<12 where app.state != .runningForeground {
             guard n.waitForExistence(timeout: 30) else { continue }
