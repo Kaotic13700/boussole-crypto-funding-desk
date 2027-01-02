@@ -15,12 +15,13 @@ final class Essai: XCTestCase {
     func toucherNotification() {
         let motif = NSPredicate(format: "label CONTAINS[c] 'Essai sur iPhone' OR identifier == 'NotificationShortLookView' OR identifier == 'NotificationCell'")
         let n = accueil.descendants(matching: .any).matching(motif).firstMatch
-        if !n.waitForExistence(timeout: 90) {
-            accueil.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.001)).press(forDuration: 0.1, thenDragTo: accueil.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.8)))
-            if !n.waitForExistence(timeout: 20) { photo("absente"); for l in accueil.debugDescription.split(separator: "\n").prefix(60) { print("VU", l.prefix(160)) } }
+        // Une notification part toutes les douze secondes et la bannière passe vite : on la touche dès qu'elle est là, et on recommence si elle a filé
+        for _ in 0..<12 where app.state != .runningForeground {
+            guard n.waitForExistence(timeout: 30) else { continue }
+            let f = n.frame; guard f.width > 50 else { continue }
+            accueil.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.midX, dy: f.midY)).tap(); sleep(4)
         }
-        XCTAssertTrue(n.exists, "notification absente"); photo("notification"); n.tap(); sleep(2)
-        if app.state != .runningForeground, n.exists { n.tap() }
+        XCTAssertEqual(app.state, .runningForeground, "notification absente ou non touchée")
     }
     func testNotification() {
         app.launch()
