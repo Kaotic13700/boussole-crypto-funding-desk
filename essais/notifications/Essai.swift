@@ -40,7 +40,8 @@ final class Essai: XCTestCase {
         for t in app.webViews.staticTexts.allElementsBoundByIndex.prefix(40) where t.label.count > 20 { print("LU", t.label.prefix(120)) }
         XCUIDevice.shared.press(.home); sleep(4)
         XCTAssertTrue(toucherNotification(), "page non ouverte, application en arrière-plan"); print("ADRESSE APPLE : page ouverte, application en arrière-plan"); photo("page en arriere-plan")
-        app.terminate(); sleep(3)
+        // La fermeture est faite de l'extérieur : depuis l'essai, elle échoue parfois
+        XCUIDevice.shared.press(.home); sleep(2); FileManager.default.createFile(atPath: "/tmp/fermer", contents: nil); sleep(12)
         XCTAssertTrue(toucherNotification(), "page non ouverte, application fermée"); print("ADRESSE APPLE : page ouverte, application fermée"); photo("page au demarrage")
         guard ok else { return }
         bouton("Ne plus me prévenir").tap(); sleep(6); photo("arrete")
