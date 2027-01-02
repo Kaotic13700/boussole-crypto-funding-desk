@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Rien n'est demandé à l'installation : l'appareil photo, le micro et les notifications sont demandés par le site, au moment où la personne s'en sert. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
-    <!-- Notifications de la messagerie des administrateurs, seulement si la personne les active -->
+    <!-- Notifications : tracts, actualités et sondages, et messagerie des administrateurs. Seulement si la personne les demande. -->
+    <uses-permission android:name="android.permission.REORDER_TASKS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application
         android:label="@string/nom"
@@ -54,6 +55,11 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </service>
+
+        <!-- Android 13 et plus : la demande d'autorisation des notifications. Sans cette ligne, le téléphone ne peut pas dire oui. -->
+        <activity android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity" />
+        <!-- Toucher une notification ramène l'application devant -->
+        <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

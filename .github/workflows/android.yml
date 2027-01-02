@@ -49,6 +49,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: { name: android, path: paquet }
+      - uses: actions/checkout@v4
+        with: { path: depot }
       - name: Préparer le téléphone simulé
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
@@ -70,6 +72,7 @@ jobs:
           adb logcat -c; adb shell monkey -p fr.cgtdaher.app -c android.intent.category.LAUNCHER 1; sleep 45; adb exec-out screencap -p > ecrans/1-ouverture.png
           sleep 20; adb exec-out screencap -p > ecrans/2-accueil.png
           adb shell am start -a android.intent.action.VIEW -n fr.cgtdaher.app/com.google.androidbrowserhelper.trusted.LauncherActivity -d 'https://cgt-daher.fr/#paie/decrypter'; sleep 25; adb exec-out screencap -p > ecrans/3-fiche.png
+          pip install -q websocket-client --break-system-packages; python3 -I depot/android/essai/notification.py 2>&1 | tee ecrans/notification.txt || true
           adb logcat -d -b crash > ecrans/plantages.txt; adb shell dumpsys activity activities | grep -E 'ResumedActivity|topResumed' | head -3 > ecrans/actif.txt; cat ecrans/plantages.txt ecrans/actif.txt
       - if: failure()
         run: tail -40 emulateur.txt; adb devices
