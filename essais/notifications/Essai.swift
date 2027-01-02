@@ -11,9 +11,16 @@ final class Essai: XCTestCase {
         for _ in 0..<8 where !b.isHittable { app.swipeUp(velocity: .slow) }
         return b
     }
+    /// La bannière passe vite : on la cherche, puis on ouvre le centre de notifications si elle n'est pas attrapée
     func toucherNotification() {
-        let n = accueil.otherElements.matching(NSPredicate(format: "identifier == 'NotificationShortLookView' OR label CONTAINS 'Essai sur iPhone'")).firstMatch
-        XCTAssertTrue(n.waitForExistence(timeout: 120), "notification absente"); photo("notification"); n.tap()
+        let motif = NSPredicate(format: "label CONTAINS[c] 'Essai sur iPhone' OR identifier == 'NotificationShortLookView' OR identifier == 'NotificationCell'")
+        let n = accueil.descendants(matching: .any).matching(motif).firstMatch
+        if !n.waitForExistence(timeout: 90) {
+            accueil.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.001)).press(forDuration: 0.1, thenDragTo: accueil.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.8)))
+            if !n.waitForExistence(timeout: 20) { photo("absente"); for l in accueil.debugDescription.split(separator: "\n").prefix(60) { print("VU", l.prefix(160)) } }
+        }
+        XCTAssertTrue(n.exists, "notification absente"); photo("notification"); n.tap(); sleep(2)
+        if app.state != .runningForeground, n.exists { n.tap() }
     }
     func testNotification() {
         app.launch()

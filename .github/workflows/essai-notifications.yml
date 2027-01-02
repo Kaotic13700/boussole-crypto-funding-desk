@@ -29,9 +29,9 @@ jobs:
           /tmp/x/xcodegen/bin/xcodegen generate
           N=$(xcrun simctl list devices available | grep -oE 'iPhone 1[5-9] Pro \([0-9A-F-]+' | tail -1 | sed 's/.*(//'); xcrun simctl boot "$N"; xcrun simctl bootstatus "$N" -b | tail -1
           xcodebuild build-for-testing -project CGTDaher.xcodeproj -scheme Essais -destination "id=$N" -derivedDataPath /tmp/dd > /tmp/j.txt 2>&1 < /dev/null || { grep -m8 "error:" /tmp/j.txt; exit 1; }
-          (for k in $(seq 1 120); do sleep 12; xcrun simctl push "$N" fr.cgtdaher.app ../essais/notifications/notif.apns > /dev/null 2>&1; done) &
+          (for k in $(seq 1 120); do sleep 12; echo "ENVOI $k $(xcrun simctl push "$N" fr.cgtdaher.app "$GITHUB_WORKSPACE/essais/notifications/notif.apns" 2>&1 | tail -1)" >> /tmp/envois.txt; done) &
           set +e; xcodebuild test-without-building -project CGTDaher.xcodeproj -scheme Essais -destination "id=$N" -derivedDataPath /tmp/dd -resultBundlePath /tmp/r.xcresult > /tmp/t.txt 2>&1 < /dev/null; C=$?
-          grep -E "error:|Test Case|TEST|ADRESSE APPLE|^LU " /tmp/t.txt | tail -60; mkdir -p /tmp/ecrans; xcrun xcresulttool export attachments --path /tmp/r.xcresult --output-path /tmp/ecrans > /dev/null 2>&1; ls /tmp/ecrans; exit $C
+          grep -E "error:|Test Case|TEST|ADRESSE APPLE|^VU " /tmp/t.txt | tail -60; sort /tmp/envois.txt | cut -d' ' -f3- | uniq -c | tail -4; mkdir -p /tmp/ecrans; xcrun xcresulttool export attachments --path /tmp/r.xcresult --output-path /tmp/ecrans > /dev/null 2>&1; sips -Z 900 /tmp/ecrans/*.png > /dev/null 2>&1; ls /tmp/ecrans | head -20; exit $C
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: notifications-iphone, path: /tmp/ecrans }
