@@ -33,13 +33,13 @@ final class Essai: XCTestCase {
         for nom in ["Allow", "Autoriser"] where alerte.buttons[nom].exists { alerte.buttons[nom].tap(); break }
         let fait = app.webViews.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'C’est fait'")).firstMatch
         // Un téléphone simulé n'obtient pas toujours d'adresse d'Apple : on le note, et la suite reste à vérifier
-        let ok = fait.waitForExistence(timeout: 45); photo("accepte"); print("ADRESSE APPLE", ok ? "reçue" : "absente sur ce téléphone simulé")
+        let ok = fait.waitForExistence(timeout: 12); photo("accepte"); print("ADRESSE APPLE", ok ? "reçue" : "absente sur ce téléphone simulé")
         for t in app.webViews.staticTexts.allElementsBoundByIndex.prefix(40) where t.label.count > 20 { print("LU", t.label.prefix(120)) }
         XCUIDevice.shared.press(.home); toucherNotification()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
         let titre = app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS 'vous irez à « Actualités »' OR label CONTAINS 'vous irez à' OR label CONTAINS 'Le groupe d’abord, puis votre société'")).firstMatch
         // Sans société choisie, le site demande d'abord la société, et annonce « Ensuite, vous irez à « Actualités » »
-        let une = titre.waitForExistence(timeout: 60); photo("page en arriere-plan")
+        let une = titre.waitForExistence(timeout: 25); photo("page en arriere-plan")
         if !une { for t in app.webViews.staticTexts.allElementsBoundByIndex.prefix(30) { print("VU", t.label.prefix(120)) } }
         XCTAssertTrue(une, "page Actualités non ouverte"); print("ADRESSE APPLE : page ouverte, application en arrière-plan")
         app.terminate(); toucherNotification()

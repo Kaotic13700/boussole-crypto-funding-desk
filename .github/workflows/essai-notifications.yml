@@ -26,12 +26,21 @@ jobs:
           python3 - <<'PY'
           s=open('project.yml').read();i=s.index("  Essais:\n    type") if "  Essais:\n    type" in s else -1;print('projet',i)
           PY
+          # Pour l'essai seulement : l'application note ce qu'elle reçoit
+          python3 - <<'PY'
+          p='Sources/Application.swift';s=open(p).read()
+          s=s.replace("        let page = Site.page(Notifications.page(reponse.notification))\n","        let page = Site.page(Notifications.page(reponse.notification)); NSLog(\"NOTE recu %@ ecran=%d\", page.absoluteString, Notifications.ecran == nil ? 0 : 1)\n")
+          s=s.replace("        let messagerie = Notifications.page(notification)","        NSLog(\"NOTE presente\"); let messagerie = Notifications.page(notification)")
+          s=s.replace("        guard let scene = scene as? UIWindowScene else { return }\n","        guard let scene = scene as? UIWindowScene else { return }\n        NSLog(\"NOTE scene reponse=%d\", options.notificationResponse == nil ? 0 : 1)\n",1)
+          open(p,'w').write(s);print('notes',s.count('NOTE '))
+          p='Sources/EcranSite.swift';s=open(p).read();s=s.replace("        loadViewIfNeeded()\n        if Site.estANous(adresse)","        loadViewIfNeeded(); NSLog(\"NOTE aller %@ depuis %@\", adresse.absoluteString, web.url?.absoluteString ?? \"-\")\n        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { self.web.evaluateJavaScript(\"location.href+' | '+document.visibilityState+' | '+(document.querySelector('.vers')||{}).innerText\") { v, e in NSLog(\"NOTE apres %@ %@\", String(describing: v), String(describing: e)) } }\n        if Site.estANous(adresse)",1);open(p,'w').write(s);print('notes',s.count('NOTE '))
+          PY
           /tmp/x/xcodegen/bin/xcodegen generate
           N=$(xcrun simctl list devices available | grep -oE 'iPhone 1[5-9] Pro \([0-9A-F-]+' | tail -1 | sed 's/.*(//'); xcrun simctl boot "$N"; xcrun simctl bootstatus "$N" -b | tail -1
-          xcodebuild build-for-testing -project CGTDaher.xcodeproj -scheme Essais -destination "id=$N" -derivedDataPath /tmp/dd > /tmp/j.txt 2>&1 < /dev/null || { grep -m8 "error:" /tmp/j.txt; exit 1; }
+          xcodebuild build-for-testing -project CGTDaher.xcodeproj -scheme Essais -destination "id=$N" -derivedDataPath /tmp/dd > /tmp/j.txt 2>&1 < /dev/null || { grep -m8 "error:" /tmp/j.txt; exit 1; }; grep "warning:" /tmp/j.txt | sort -u | head -12
           (for k in $(seq 1 120); do sleep 12; echo "ENVOI $k $(xcrun simctl push "$N" fr.cgtdaher.app "$GITHUB_WORKSPACE/essais/notifications/notif.apns" 2>&1 | tail -1)" >> /tmp/envois.txt; done) &
           set +e; xcodebuild test-without-building -project CGTDaher.xcodeproj -scheme Essais -destination "id=$N" -derivedDataPath /tmp/dd -resultBundlePath /tmp/r.xcresult > /tmp/t.txt 2>&1 < /dev/null; C=$?
-          grep -E "error:|Test Case|TEST|ADRESSE APPLE|^VU " /tmp/t.txt | tail -60; sort /tmp/envois.txt | cut -d' ' -f3- | uniq -c | tail -4; mkdir -p /tmp/ecrans; xcrun xcresulttool export attachments --path /tmp/r.xcresult --output-path /tmp/ecrans > /dev/null 2>&1; rm -f /tmp/ecrans/*.mp4; sips -Z 900 /tmp/ecrans/*.png > /dev/null 2>&1; ls /tmp/ecrans | head -20; exit $C
+          grep -E "error:|Test Case|TEST|ADRESSE APPLE|^VU " /tmp/t.txt | tail -60; xcrun simctl spawn "$N" log show --last 20m --style compact --predicate 'eventMessage CONTAINS "NOTE "' 2>/dev/null | grep -o 'NOTE .*' | tail -30; sort /tmp/envois.txt | cut -d' ' -f3- | uniq -c | tail -4; mkdir -p /tmp/ecrans; xcrun xcresulttool export attachments --path /tmp/r.xcresult --output-path /tmp/ecrans > /dev/null 2>&1; rm -f /tmp/ecrans/*.mp4; sips -Z 900 /tmp/ecrans/*.png > /dev/null 2>&1; ls /tmp/ecrans | head -20; exit $C
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: notifications-iphone, path: /tmp/ecrans }
