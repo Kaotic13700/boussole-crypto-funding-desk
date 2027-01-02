@@ -43,6 +43,9 @@ final class Essai: XCTestCase {
         // La fermeture est faite de l'extérieur : depuis l'essai, elle échoue parfois
         XCUIDevice.shared.press(.home); sleep(2); FileManager.default.createFile(atPath: "/tmp/fermer", contents: nil); sleep(12)
         XCTAssertTrue(toucherNotification(), "page non ouverte, application fermée"); print("ADRESSE APPLE : page ouverte, application fermée"); photo("page au demarrage")
+        // L'écran rouge du lancement peut encore couvrir la page : elle doit être visible et utilisable quelques secondes plus tard
+        sleep(8); photo("page au demarrage, huit secondes plus tard")
+        XCTAssertTrue(titre.exists && titre.isHittable, "page lue mais pas affichée, application fermée"); print("ADRESSE APPLE : page affichée, application fermée")
         guard ok else { return }
         bouton("Ne plus me prévenir").tap(); sleep(6); photo("arrete")
         XCTAssertTrue(app.webViews.buttons["Me prévenir"].firstMatch.waitForExistence(timeout: 20), "l'arrêt n'a pas marché")

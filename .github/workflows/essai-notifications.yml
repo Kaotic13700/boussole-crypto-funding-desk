@@ -42,7 +42,7 @@ jobs:
           (while :; do sleep 2; if [ -f /tmp/fermer ]; then rm -f /tmp/fermer; xcrun simctl terminate "$N" fr.cgtdaher.app; echo "FERMEE $?" >> /tmp/envois.txt; break; fi; done) &
           (sleep 840; pkill -INT xcodebuild; sleep 40; pkill -9 xcodebuild) &
           set +e; xcodebuild test-without-building -project CGTDaher.xcodeproj -scheme Essais -destination "id=$N" -derivedDataPath /tmp/dd -resultBundlePath /tmp/r.xcresult > /tmp/t.txt 2>&1 < /dev/null; C=$?
-          grep -E "error:|Test Case|TEST|ADRESSE APPLE|^VU " /tmp/t.txt | tail -60; xcrun simctl spawn "$N" log show --last 20m --style compact --predicate 'eventMessage CONTAINS "NOTE "' 2>/dev/null | grep -o 'NOTE .*' | tail -30; grep FERMEE /tmp/envois.txt | sed 's/^/NOTE /'; sort /tmp/envois.txt | cut -d' ' -f3- | uniq -c | tail -4; mkdir -p /tmp/ecrans; xcrun xcresulttool export attachments --path /tmp/r.xcresult --output-path /tmp/ecrans > /dev/null 2>&1; rm -f /tmp/ecrans/*.mp4; sips -Z 900 /tmp/ecrans/*.png > /dev/null 2>&1; ls /tmp/ecrans | head -20; exit $C
+          grep -E "error:|Test Case|TEST|ADRESSE APPLE|^VU " /tmp/t.txt | tail -60; xcrun simctl spawn "$N" log show --last 6m --style compact --predicate 'eventMessage CONTAINS "NOTE "' 2>/dev/null | grep -o 'NOTE .*' | tail -30; grep FERMEE /tmp/envois.txt | sed 's/^/NOTE /'; sort /tmp/envois.txt | cut -d' ' -f3- | uniq -c | tail -4; mkdir -p /tmp/ecrans; xcrun xcresulttool export attachments --path /tmp/r.xcresult --output-path /tmp/ecrans > /dev/null 2>&1; rm -f /tmp/ecrans/*.mp4; sips -Z 900 /tmp/ecrans/*.png > /dev/null 2>&1; ls /tmp/ecrans | head -20; exit $C
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: notifications-iphone, path: /tmp/ecrans }
