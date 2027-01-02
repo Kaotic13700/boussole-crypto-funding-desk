@@ -11,19 +11,22 @@ final class Essai: XCTestCase {
         for _ in 0..<8 where !b.isHittable { app.swipeUp(velocity: .slow) }
         return b
     }
-    /// La bannière passe vite : on la cherche, puis on ouvre le centre de notifications si elle n'est pas attrapée
-    func toucherNotification() {
-        let motif = NSPredicate(format: "label CONTAINS[c] 'Essai sur iPhone' OR identifier == 'NotificationShortLookView' OR identifier == 'NotificationCell'")
+    /// Touche la bannière jusqu'à voir la page attendue. L'état annoncé de l'application n'est pas fiable ici : seul compte ce qui est à l'écran.
+    func toucherNotification() -> Bool {
+        let motif = NSPredicate(format: "label CONTAINS[c] 'Essai sur iPhone' OR identifier == 'NotificationShortLookView'")
         let n = accueil.descendants(matching: .any).matching(motif).firstMatch
-        for _ in 0..<15 where app.state == .runningForeground { sleep(1) }
-        // Une notification part toutes les douze secondes et la bannière passe vite : on la touche dès qu'elle est là, et on recommence si elle a filé
-        for _ in 0..<12 where app.state != .runningForeground {
-            guard n.waitForExistence(timeout: 30) else { continue }
-            let f = n.frame; guard f.width > 50 else { continue }
-            accueil.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.midX, dy: f.midY)).tap(); sleep(4)
+        for k in 1...14 {
+            guard n.waitForExistence(timeout: 20) else { print("ADRESSE APPLE essai", k, "pas de bannière"); continue }
+            let f = n.frame; print("ADRESSE APPLE essai", k, "bannière", f)
+            guard f.width > 50, f.minY >= 0 else { continue }
+            accueil.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.midX, dy: f.midY)).tap()
+            if titre.waitForExistence(timeout: 12) { return true }
         }
-        XCTAssertEqual(app.state, .runningForeground, "notification absente ou non touchée")
+        return false
     }
+    // Sans société choisie, le site demande d'abord la société, et annonce « Ensuite, vous irez à « Actualités » »
+    var titre: XCUIElement { app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS 'vous irez à' OR label CONTAINS 'Le groupe d’abord, puis votre société'")).firstMatch }
+
     func testNotification() {
         app.launch()
         bouton("Non merci", 150).tap(); photo("question")
@@ -35,16 +38,10 @@ final class Essai: XCTestCase {
         // Un téléphone simulé n'obtient pas toujours d'adresse d'Apple : on le note, et la suite reste à vérifier
         let ok = fait.waitForExistence(timeout: 12); photo("accepte"); print("ADRESSE APPLE", ok ? "reçue" : "absente sur ce téléphone simulé")
         for t in app.webViews.staticTexts.allElementsBoundByIndex.prefix(40) where t.label.count > 20 { print("LU", t.label.prefix(120)) }
-        XCUIDevice.shared.press(.home); toucherNotification()
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
-        let titre = app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS 'vous irez à « Actualités »' OR label CONTAINS 'vous irez à' OR label CONTAINS 'Le groupe d’abord, puis votre société'")).firstMatch
-        // Sans société choisie, le site demande d'abord la société, et annonce « Ensuite, vous irez à « Actualités » »
-        let une = titre.waitForExistence(timeout: 25); photo("page en arriere-plan")
-        if !une { for t in app.webViews.staticTexts.allElementsBoundByIndex.prefix(30) { print("VU", t.label.prefix(120)) } }
-        XCTAssertTrue(une, "page Actualités non ouverte"); print("ADRESSE APPLE : page ouverte, application en arrière-plan")
-        app.terminate(); toucherNotification()
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 40))
-        XCTAssertTrue(titre.waitForExistence(timeout: 90), "page Actualités non ouverte au démarrage"); photo("page au demarrage"); print("ADRESSE APPLE : page ouverte, application fermée")
+        XCUIDevice.shared.press(.home); sleep(4)
+        XCTAssertTrue(toucherNotification(), "page non ouverte, application en arrière-plan"); print("ADRESSE APPLE : page ouverte, application en arrière-plan"); photo("page en arriere-plan")
+        app.terminate(); sleep(3)
+        XCTAssertTrue(toucherNotification(), "page non ouverte, application fermée"); print("ADRESSE APPLE : page ouverte, application fermée"); photo("page au demarrage")
         guard ok else { return }
         bouton("Ne plus me prévenir").tap(); sleep(6); photo("arrete")
         XCTAssertTrue(app.webViews.buttons["Me prévenir"].firstMatch.waitForExistence(timeout: 20), "l'arrêt n'a pas marché")
