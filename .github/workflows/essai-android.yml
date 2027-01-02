@@ -10,7 +10,7 @@ jobs:
     env: { ANDROID_AVD_HOME: /home/runner/telephones }
     steps:
       - uses: actions/download-artifact@v4
-        with: { name: android, path: paquet, run-id: 53227430020, github-token: "${{ github.token }}" }
+        with: { name: android, path: paquet, run-id: 53229424202, github-token: "${{ github.token }}" }
       - uses: actions/checkout@v4
         with: { path: depot }
       - name: Préparer le téléphone simulé
@@ -28,8 +28,8 @@ jobs:
           mkdir -p ecrans; sleep 20; tail -5 emulateur.txt
           timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
           sleep 15; adb shell settings put global window_animation_scale 0
-          adb shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run --lang=fr" > /data/local/tmp/chrome-command-line'; adb shell am set-debug-app --persistent com.android.chrome || true
-          adb install -r "$(find paquet -name '*.apk' | head -1)"
+          adb shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run --lang=fr --disable-digital-asset-link-verification-for-url=https://cgt-daher.fr" > /data/local/tmp/chrome-command-line'; adb shell am set-debug-app --persistent com.android.chrome || true
+          A=$(find paquet -name '*release*unsigned*.apk' | head -1); keytool -genkeypair -keystore /tmp/e.jks -storepass essai123 -keypass essai123 -alias e -keyalg RSA -validity 9 -dname CN=Essai 2>/dev/null; BT=$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1); "$BT/zipalign" -f 4 "$A" /tmp/e.apk; "$BT/apksigner" sign --ks /tmp/e.jks --ks-pass pass:essai123 /tmp/e.apk; A=/tmp/e.apk; echo "essayé : le paquet final, avec une clé d'essai"; adb install -r "$A"; adb shell pm verify-app-links --re-verify fr.cgtdaher.app || true; sleep 8; adb shell pm get-app-links fr.cgtdaher.app | tail -3
           mkdir -p ecrans; adb shell dumpsys package com.android.chrome | grep versionName | head -1 | tee ecrans/chrome.txt
           adb logcat -c; adb shell monkey -p fr.cgtdaher.app -c android.intent.category.LAUNCHER 1; sleep 45; adb exec-out screencap -p > ecrans/1-ouverture.png
           sleep 20; adb exec-out screencap -p > ecrans/2-accueil.png

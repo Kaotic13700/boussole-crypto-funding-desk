@@ -12,10 +12,10 @@ def voir():sh('uiautomator dump /sdcard/v.xml');return A('exec-out','cat','/sdca
 mots=lambda x:[t for t in re.findall(r'(?:text|content-desc)="([^"]+)"',x)][:25]
 def autoriser():
     for _ in range(8):
-        x=voir();m=re.search(r'permission_allow_button"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x)
+        x=voir();m=re.search(r'permission_allow_button"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x) or re.search(r'text="(?:Autoriser|Allow)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x)
         if m:
             a,b,c,d=map(int,m.groups());print('bouton autoriser',a,b,c,d,mots(x));sh('input tap %d %d'%((a+c)//2,(b+d)//2));time.sleep(3)
-            if 'permission_allow_button' not in voir():return True
+            if not re.search(r'permission_allow_button|text="(?:Autoriser|Allow)"',voir()):return True
         time.sleep(2)
     print('écran',mots(voir()));return False
 def toucher(motif,essais=12):
@@ -47,7 +47,7 @@ def cmd(m,**p):
         if r.get('id')==i:return r.get('result',r)
         EV.append(r)
 js=lambda c:cmd('Runtime.evaluate',expression=c,awaitPromise=True,returnByValue=True).get('result',{}).get('value')
-v('application reconnue par le site',js('typeof APPLI!=="undefined"&&APPLI')==True,js('document.referrer'));print('version du site',js('(document.querySelector("meta[name=cgt-revision]")||{}).content'))
+v('application reconnue par le site',js('typeof APPLI!=="undefined"&&APPLI')==True,js('document.referrer'));print('plein écran, sans barre d’adresse :',js('matchMedia("(display-mode: standalone)").matches'),js('innerHeight'));print('version du site',js('(document.querySelector("meta[name=cgt-revision]")||{}).content'))
 js("aller('')");time.sleep(2);v('« Non merci » pour les visites',toucher('Non merci'));time.sleep(2);photo('question')
 v('« Me prévenir » touché',toucher('Me prévenir'));time.sleep(6);photo('autorisation')
 v('Android demande l’autorisation',bool(re.search(r'permission_allow_button|Autoriser|Allow',voir())));v('« Autoriser » touché',autoriser());time.sleep(12);photo('accepte');print('écran',mots(voir()))
