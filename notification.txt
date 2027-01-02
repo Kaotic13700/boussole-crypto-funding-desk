@@ -1,0 +1,22 @@
+ok    application reconnue par le site 
+plein écran, sans barre d’adresse : True 839
+version du site application-169
+ok    « Non merci » pour les visites 
+ok    « Me prévenir » touché 
+ok    Android demande l’autorisation 
+bouton autoriser 779 1275 1010 1401 ['Bloquer', 'Autoriser']
+bouton autoriser 133 1243 947 1390 ['Allow Chrome to send you notifications?', 'Allow', 'Don’t allow']
+ok    « Autoriser » touché 
+écran ['CGT Daher : vos droits, votre paie, vos élus CGT', 'La CGT Daher, les six sociétés', 'Choisir ma société', 'Aucun profil pour l’instant', 'Choisissez votre société', 'Touchez votre société, puis complétez votre profil\xa0: avec votre fiche de paie, ou à la main. Il ouvre les accords qui s’appliquent à votre situation.', 'Daher Aircraft, Avions et maintenance', 'Daher Industrie, Pièces et aérostructures', 'Daher Industrial Services, Services sur site client', 'Daher Logistics, Entrepôts et flux', 'Daher Transport, Route et affrètement', 'Daher Business Support, Fonctions d’appui', 'Pour compléter votre profil, deux solutions s’offrent à vous', 'Pour compléter votre profil, deux solutions s’offrent à vous', 'Avec votre fiche de paie', 'Une photo ou un PDF. Ce qui est lu se remplit tout seul, vous vérifiez.', 'Préremplir avec ma fiche de paie', 'Préremplir avec ma fiche de paie', 'Sans fiche de paie, à la main', 'Touchez votre société, puis répondez à cinq questions. Une minute suffit.', 'Choisir ma société', 'C’est noté. Vos visites ne seront pas comptées.', 'C’est fait. Vous serez prévenu pour tout le groupe.', 'Mon assistant CGT', 'Une prime, un samedi, un arrêt, un conflit\xa0: posez votre question. Son intelligence artificielle s’appuie sur nos accords et vous répond tout de suite.']
+ÉCHEC autorisation donnée ['      android.permission.POST_NOTIFICATIONS', '        android.permission.POST_NOTIFICATIONS: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]']
+permission vue par le site : granted
+abonnement : ["oui","{\"u\":\"https://fcm.googleapis.com/fcm/send/dndWNrfqh0w:APA91b","C’est fait. Vous serez prévenu pour tout le groupe."]
+ok    le site a enregistré l’appareil 
+ÉCHEC notification au nom de l’application ['NotificationRecord(0x06e91e99: pkg=com.android.chrome user=UserHandle{0} id=-1 tag=p#https://cgt-daher.fr/#1avis-actus-E', 'icon=Icon(typ=RESOURCE pkg=com.android.chrome id=0x7f090255)', 'NotificationRecord(0x0abfde5b: pkg=android user=UserHandle{-1} id=2147483647 tag=ranker_group importance=2 key=-1|androi', 'icon=Icon(typ=RESOURCE pkg=android id=0x0108054d)', 'NotificationRecord(0x03e707d1: pkg=android user=UserHandle{-1} id=19 tag=null importance=2 key=-1|android|19|null|1000: ', 'icon=Icon(typ=RESOURCE pkg=android id=0x0108058f)']
+ok    notification touchée 
+ÉCHEC l’application revient devant     topResumedActivity=ActivityRecord{758358c u0 com.android.chrome/org.chromium.chrome.browser.customtabs.TranslucentCustomTabActivity t8}
+  ResumedActivity: ActivityRecord{758358c u0 com.android.chrome/org.chromium.chrome.browser.customtabs.TranslucentCustomTabActivity t8}
+
+ok    la bonne page est ouverte 
+ok    appareil d’essai retiré du serveur 
+3 échec(s)
