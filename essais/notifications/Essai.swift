@@ -35,11 +35,14 @@ final class Essai: XCTestCase {
         for t in app.webViews.staticTexts.allElementsBoundByIndex.prefix(40) where t.label.count > 20 { print("LU", t.label.prefix(120)) }
         XCUIDevice.shared.press(.home); toucherNotification()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
-        let titre = app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Le groupe d’abord, puis votre société'")).firstMatch
-        XCTAssertTrue(titre.waitForExistence(timeout: 60), "page Actualités non ouverte"); photo("page en arriere-plan")
+        let titre = app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS 'vous irez à « Actualités »' OR label CONTAINS 'vous irez à' OR label CONTAINS 'Le groupe d’abord, puis votre société'")).firstMatch
+        // Sans société choisie, le site demande d'abord la société, et annonce « Ensuite, vous irez à « Actualités » »
+        let une = titre.waitForExistence(timeout: 60); photo("page en arriere-plan")
+        if !une { for t in app.webViews.staticTexts.allElementsBoundByIndex.prefix(30) { print("VU", t.label.prefix(120)) } }
+        XCTAssertTrue(une, "page Actualités non ouverte"); print("ADRESSE APPLE : page ouverte, application en arrière-plan")
         app.terminate(); toucherNotification()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 40))
-        XCTAssertTrue(titre.waitForExistence(timeout: 90), "page Actualités non ouverte au démarrage"); photo("page au demarrage")
+        XCTAssertTrue(titre.waitForExistence(timeout: 90), "page Actualités non ouverte au démarrage"); photo("page au demarrage"); print("ADRESSE APPLE : page ouverte, application fermée")
         guard ok else { return }
         bouton("Ne plus me prévenir").tap(); sleep(6); photo("arrete")
         XCTAssertTrue(app.webViews.buttons["Me prévenir"].firstMatch.waitForExistence(timeout: 20), "l'arrêt n'a pas marché")
