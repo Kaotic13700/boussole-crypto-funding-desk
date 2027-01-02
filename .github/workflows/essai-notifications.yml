@@ -1,7 +1,7 @@
 # Essai sur iPhone simulé : demander, recevoir et toucher une notification, avec le site en ligne. Rien n'est envoyé à l'App Store.
 name: Essai notifications iPhone
 on: { workflow_dispatch: {}, push: { branches: [applications-cgt], paths: ['essais/notifications/**', '.github/workflows/essai-notifications.yml'] } }
-permissions: { contents: read }
+permissions: { contents: write }
 jobs:
   notifications:
     runs-on: macos-26
@@ -31,7 +31,12 @@ jobs:
           xcodebuild build-for-testing -project CGTDaher.xcodeproj -scheme Essais -destination "id=$N" -derivedDataPath /tmp/dd > /tmp/j.txt 2>&1 < /dev/null || { grep -m8 "error:" /tmp/j.txt; exit 1; }
           (for k in $(seq 1 120); do sleep 12; xcrun simctl push "$N" fr.cgtdaher.app ../essais/notifications/notif.apns > /dev/null 2>&1; done) &
           set +e; xcodebuild test-without-building -project CGTDaher.xcodeproj -scheme Essais -destination "id=$N" -derivedDataPath /tmp/dd -resultBundlePath /tmp/r.xcresult > /tmp/t.txt 2>&1 < /dev/null; C=$?
-          grep -E "error:|Test Case|TEST" /tmp/t.txt | tail -12; mkdir -p /tmp/ecrans; xcrun xcresulttool export attachments --path /tmp/r.xcresult --output-path /tmp/ecrans > /dev/null 2>&1; ls /tmp/ecrans; exit $C
+          grep -E "error:|Test Case|TEST|ADRESSE APPLE|^LU " /tmp/t.txt | tail -60; mkdir -p /tmp/ecrans; xcrun xcresulttool export attachments --path /tmp/r.xcresult --output-path /tmp/ecrans > /dev/null 2>&1; ls /tmp/ecrans; exit $C
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: notifications-iphone, path: /tmp/ecrans }
+      - if: always()
+        env: { JETON: "${{ github.token }}" }
+        run: |
+          cd /tmp/ecrans; git init -q -b ecrans-essai-iphone; git config user.name "Fabrique"; git config user.email "contact@cgt-daher.fr"; git add .; git commit -qm "Écrans de l'essai iPhone"
+          git push -qf "https://x-access-token:$JETON@github.com/$GITHUB_REPOSITORY" ecrans-essai-iphone
