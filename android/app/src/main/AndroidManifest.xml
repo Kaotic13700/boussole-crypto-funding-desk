@@ -12,6 +12,7 @@
         android:allowBackup="false"
         android:dataExtractionRules="@xml/sauvegarde"
         android:supportsRtl="false"
+        android:manageSpaceActivity="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
         tools:targetApi="36">
 
         <!-- Lien de confiance entre l'application et cgt-daher.fr, à compléter par /.well-known/assetlinks.json -->
@@ -55,6 +56,11 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </service>
+
+        <!-- « Gérer les données » du téléphone ouvre les réglages du site. La bibliothèque l'exige : sans cette ligne, l'application se ferme au lancement. -->
+        <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity">
+            <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="@string/adresse" />
+        </activity>
 
         <!-- Android 13 et plus : la demande d'autorisation des notifications. Sans cette ligne, le téléphone ne peut pas dire oui. -->
         <activity android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity" />

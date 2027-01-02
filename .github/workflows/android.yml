@@ -72,8 +72,10 @@ jobs:
           adb logcat -c; adb shell monkey -p fr.cgtdaher.app -c android.intent.category.LAUNCHER 1; sleep 45; adb exec-out screencap -p > ecrans/1-ouverture.png
           sleep 20; adb exec-out screencap -p > ecrans/2-accueil.png
           adb shell am start -a android.intent.action.VIEW -n fr.cgtdaher.app/com.google.androidbrowserhelper.trusted.LauncherActivity -d 'https://cgt-daher.fr/#paie/decrypter'; sleep 25; adb exec-out screencap -p > ecrans/3-fiche.png
-          pip install -q websocket-client --break-system-packages; python3 -I depot/android/essai/notification.py 2>&1 | tee ecrans/notification.txt || true
+          python3 -m venv /tmp/py; /tmp/py/bin/pip install -q websocket-client; set -o pipefail; R=0; /tmp/py/bin/python -u depot/android/essai/notification.py 2>&1 | tee ecrans/notification.txt || R=1
           adb logcat -d -b crash > ecrans/plantages.txt; adb shell dumpsys activity activities | grep -E 'ResumedActivity|topResumed' | head -3 > ecrans/actif.txt; cat ecrans/plantages.txt ecrans/actif.txt
+          # L'essai échoue si l'application se ferme toute seule, ou si une notification n'arrive pas
+          if grep -q 'fr.cgtdaher.app' ecrans/plantages.txt; then echo "ÉCHEC : l'application s'est fermée toute seule"; exit 1; fi; exit $R
       - if: failure()
         run: tail -40 emulateur.txt; adb devices
       - uses: actions/upload-artifact@v4
